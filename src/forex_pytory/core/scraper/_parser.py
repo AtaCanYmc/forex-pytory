@@ -5,7 +5,7 @@ from datetime import datetime
 from bs4 import BeautifulSoup
 
 from ._constants import BASE_MONTH_NUMBERS
-from ._time import to_24h
+from ._time import normalize_timezone, to_24h
 from ._utils import date_to_string
 
 logger = logging.getLogger(__name__)
@@ -292,7 +292,7 @@ def _normalize_impact_value(node):
     return "n/a"
 
 
-def _parse_row_to_record(row, base_day, base_month, base_year, dt):
+def _parse_row_to_record(row, base_day, base_month, base_year, dt, timezone=None):
     """Parse a single table row into a record dict or return None to skip.
     Args:
     dt: current rolling datetime used by to_24h
@@ -349,7 +349,7 @@ def _parse_row_to_record(row, base_day, base_month, base_year, dt):
 
     record = {
         "ID": row_id,
-        "Time": date_to_string(local_dt),
+        "Time": date_to_string(normalize_timezone(local_dt, timezone)),
         "Currency": curr,
         "Event": name,
         "Forecast": forecast,
@@ -361,7 +361,7 @@ def _parse_row_to_record(row, base_day, base_month, base_year, dt):
     return record, local_dt
 
 
-def parse_calendar_from_html(html, url):
+def parse_calendar_from_html(html, url, timezone=None):
     """Parse a calendar page HTML and return a list of record dicts.
 
     Raises ValueError for parse problems (consistent with existing scrapers).
@@ -383,7 +383,7 @@ def parse_calendar_from_html(html, url):
     recs = []
     for row in rows:
         try:
-            rec, dt = _parse_row_to_record(row, day, month, year, dt)
+            rec, dt = _parse_row_to_record(row, day, month, year, dt, timezone=timezone)
             if not rec:
                 continue
             recs.append(rec)

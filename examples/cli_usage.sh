@@ -16,3 +16,9 @@ forex-scraper --source energy --date 2026-05-20 --format table
 
 echo -e "\n5. Fetching Metals Mine events for today in table format:"
 forex-scraper --source metals --format table
+
+echo -e "\n6. Fetching Forex Factory events with timezone localization (UTC):"
+forex-scraper --source forex --timezone UTC --format table
+
+echo -e "\n7. Fetching a historical date range with throttling:"
+forex-scraper --source forex --start-date 2026-05-18 --end-date 2026-05-20 --delay 1.0 --timezone America/New_York --format table

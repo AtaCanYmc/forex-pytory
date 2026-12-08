@@ -1,5 +1,7 @@
 import logging
 from datetime import datetime, timedelta
+from typing import Optional
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from ._constants import DEFAULT_HOUR_OFFSET
 
@@ -65,3 +67,28 @@ def to_24h(day, month, year, am_pm, last=None):
     except Exception:
         return last
     return evnt_date
+
+
+def normalize_timezone(
+    dt: datetime, target_tz: Optional[str] = None, source_tz: str = "UTC"
+) -> datetime:
+    """Normalize a datetime into target_tz ('UTC', 'local', or an IANA timezone name).
+
+    When target_tz is None, returns dt unchanged for backward compatibility.
+    """
+    if target_tz is None:
+        return dt
+
+    if dt.tzinfo is None:
+        try:
+            dt = dt.replace(tzinfo=ZoneInfo(source_tz))
+        except ZoneInfoNotFoundError as exc:
+            raise ValueError(f"Invalid source timezone: {source_tz!r}") from exc
+
+    if target_tz.strip().lower() == "local":
+        return dt.astimezone()
+
+    try:
+        return dt.astimezone(ZoneInfo(target_tz))
+    except ZoneInfoNotFoundError as exc:
+        raise ValueError(f"Invalid timezone: {target_tz!r}") from exc

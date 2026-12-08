@@ -1,0 +1,72 @@
+import asyncio
+from datetime import date
+from typing import List, Optional
+
+from ..models import EconomicEvent
+from . import (
+    crypto_craft_scraper,
+    energy_exch_scraper,
+    forex_factory_scraper,
+    metals_mine_scraper,
+)
+from .common import iter_date_range
+
+_SCRAPERS = {
+    "forex": forex_factory_scraper,
+    "crypto": crypto_craft_scraper,
+    "energy": energy_exch_scraper,
+    "metals": metals_mine_scraper,
+}
+
+
+class AsyncCalendarClient:
+    """Native asyncio client for non-blocking economic calendar queries."""
+
+    def __init__(self, max_concurrency: int = 4) -> None:
+        if max_concurrency < 1:
+            raise ValueError("max_concurrency must be >= 1.")
+        self._semaphore = asyncio.Semaphore(max_concurrency)
+
+    @staticmethod
+    def _resolve_scraper(source: str):
+        scraper = _SCRAPERS.get(source.lower())
+        if scraper is None:
+            valid = ", ".join(sorted(_SCRAPERS))
+            raise ValueError(f"Unknown source {source!r}. Expected one of: {valid}.")
+        return scraper
+
+    async def get_records(
+        self,
+        source: str = "forex",
+        target_date: Optional[date] = None,
+        timezone: Optional[str] = None,
+    ) -> List[EconomicEvent]:
+        """Fetch and parse economic events for a single date without blocking."""
+        scraper = self._resolve_scraper(source)
+        dt = target_date or date.today()
+        url = scraper.get_url(day=dt.day, month=dt.month, year=dt.year, timeline="day")
+        async with self._semaphore:
+            return await asyncio.to_thread(scraper.get_records, url, timezone=timezone)
+
+    async def get_records_range(
+        self,
+        source: str,
+        start_date: date,
+        end_date: date,
+        delay: float = 1.0,
+        timezone: Optional[str] = None,
+    ) -> List[EconomicEvent]:
+        """Fetch consecutive dates with automatic rate-limit throttling."""
+        if delay < 0:
+            raise ValueError("delay must be >= 0.")
+
+        dates = list(iter_date_range(start_date, end_date))
+        results: List[EconomicEvent] = []
+        for idx, dt in enumerate(dates):
+            day_records = await self.get_records(
+                source=source, target_date=dt, timezone=timezone
+            )
+            results.extend(day_records)
+            if delay > 0 and idx < len(dates) - 1:
+                await asyncio.sleep(delay)
+        return results

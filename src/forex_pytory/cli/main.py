@@ -8,6 +8,7 @@ from ..core.scraper import (
     energy_exch_scraper,
     metals_mine_scraper,
 )
+from ..core.scraper.common import get_records_range
 
 
 def main():
@@ -23,6 +24,28 @@ def main():
         "--date", type=str, help="Date to scrape in YYYY-MM-DD format (default: today)"
     )
     parser.add_argument(
+        "--start-date",
+        type=str,
+        help="Start date for range scraping in YYYY-MM-DD format",
+    )
+    parser.add_argument(
+        "--end-date",
+        type=str,
+        help="End date for range scraping in YYYY-MM-DD format",
+    )
+    parser.add_argument(
+        "--delay",
+        type=float,
+        default=1.0,
+        help="Delay in seconds between consecutive date requests (default: 1.0)",
+    )
+    parser.add_argument(
+        "--timezone",
+        type=str,
+        default=None,
+        help="Target timezone for event timestamps (e.g. UTC, local, America/New_York)",
+    )
+    parser.add_argument(
         "--format",
         type=str,
         choices=["json", "table"],
@@ -32,16 +55,19 @@ def main():
 
     args = parser.parse_args()
 
-    if args.date:
-        try:
-            dt = datetime.strptime(args.date, "%Y-%m-%d")
-            day, month, year = dt.day, dt.month, dt.year
-        except ValueError:
-            print("Error: Invalid date format. Please use YYYY-MM-DD.")
-            sys.exit(1)
-    else:
-        dt = datetime.now()
-        day, month, year = dt.day, dt.month, dt.year
+    if args.date and (args.start_date or args.end_date):
+        print(
+            "Error: --date cannot be combined with --start-date or --end-date.",
+            file=sys.stderr,
+        )
+        sys.exit(1)
+
+    if bool(args.start_date) != bool(args.end_date):
+        print(
+            "Error: --start-date and --end-date must be provided together.",
+            file=sys.stderr,
+        )
+        sys.exit(1)
 
     scrapers = {
         "forex": forex_factory_scraper,
@@ -49,15 +75,48 @@ def main():
         "energy": energy_exch_scraper,
         "metals": metals_mine_scraper,
     }
-
     scraper = scrapers[args.source]
-    url = scraper.get_url(day=day, month=month, year=year, timeline="day")
 
-    try:
-        records = scraper.get_records(url)
-    except Exception as e:
-        print(f"Error scraping data: {e}", file=sys.stderr)
-        sys.exit(1)
+    if args.start_date and args.end_date:
+        try:
+            start_dt = datetime.strptime(args.start_date, "%Y-%m-%d").date()
+            end_dt = datetime.strptime(args.end_date, "%Y-%m-%d").date()
+        except ValueError:
+            print("Error: Invalid date format. Please use YYYY-MM-DD.")
+            sys.exit(1)
+
+        try:
+            records = get_records_range(
+                scraper,
+                start_date=start_dt,
+                end_date=end_dt,
+                delay=args.delay,
+                timezone=args.timezone,
+            )
+        except Exception as e:
+            print(f"Error scraping data: {e}", file=sys.stderr)
+            sys.exit(1)
+        date_label = f"{args.start_date} to {args.end_date}"
+    else:
+        if args.date:
+            try:
+                dt = datetime.strptime(args.date, "%Y-%m-%d")
+                day, month, year = dt.day, dt.month, dt.year
+            except ValueError:
+                print("Error: Invalid date format. Please use YYYY-MM-DD.")
+                sys.exit(1)
+        else:
+            dt = datetime.now()
+            day, month, year = dt.day, dt.month, dt.year
+
+        url = scraper.get_url(day=day, month=month, year=year, timeline="day")
+
+        try:
+            records = scraper.get_records(url, timezone=args.timezone)
+        except Exception as e:
+            print(f"Error scraping data: {e}", file=sys.stderr)
+            sys.exit(1)
+        date_label = args.date or "Today"
 
     if args.format == "json":
         print(json.dumps([r.model_dump(by_alias=True) for r in records], indent=2))
@@ -74,7 +133,7 @@ def main():
             return
 
         table = Table(
-            title=f"Economic Events ({args.source.title()}) - {args.date or 'Today'}"
+            title=f"Economic Events ({args.source.title()}) - {date_label}"
         )
         table.add_column("ID", style="dim", no_wrap=True)
         table.add_column("Time", style="cyan", no_wrap=True)

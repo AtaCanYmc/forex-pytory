@@ -354,6 +354,34 @@
                 <td>Specific calendar date to fetch.</td>
               </tr>
               <tr>
+                <td><code>--start-date</code></td>
+                <td>String</td>
+                <td><code>YYYY-MM-DD</code></td>
+                <td><code>None</code></td>
+                <td>Start date for historical range scraping (requires <code>--end-date</code>).</td>
+              </tr>
+              <tr>
+                <td><code>--end-date</code></td>
+                <td>String</td>
+                <td><code>YYYY-MM-DD</code></td>
+                <td><code>None</code></td>
+                <td>End date for historical range scraping (requires <code>--start-date</code>).</td>
+              </tr>
+              <tr>
+                <td><code>--delay</code></td>
+                <td>Float</td>
+                <td><code>&gt;= 0</code></td>
+                <td><code>1.0</code></td>
+                <td>Delay in seconds between consecutive date requests.</td>
+              </tr>
+              <tr>
+                <td><code>--timezone</code></td>
+                <td>String</td>
+                <td><code>UTC</code>, <code>local</code>, IANA name</td>
+                <td><code>None</code></td>
+                <td>Normalize event timestamps into the target timezone.</td>
+              </tr>
+              <tr>
                 <td><code>--format</code></td>
                 <td>String</td>
                 <td><code>table</code>, <code>json</code></td>

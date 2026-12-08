@@ -23,7 +23,7 @@ def get_24h(day, month, year, am_pm, last=None):
     return to_24h(day, month, year, am_pm, last)
 
 
-def get_records(url):
+def get_records(url, timezone=None):
     """Fetch calendar page and parse events into records (delegates to common parser)."""
     page_html = get_crypto_page_html(url)
-    return parse_calendar_from_html(page_html, url)
+    return parse_calendar_from_html(page_html, url, timezone=timezone)

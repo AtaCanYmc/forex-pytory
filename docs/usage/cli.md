@@ -7,7 +7,7 @@ The `forex-scraper` utility provides terminal access to all supported economic c
 ## Command Syntax
 
 ```bash
-forex-scraper [--source SOURCE] [--date DATE] [--format FORMAT]
+forex-scraper [--source SOURCE] [--date DATE | --start-date START --end-date END] [--delay SECONDS] [--timezone TZ] [--format FORMAT]
 ```
 
 ---
@@ -18,6 +18,10 @@ forex-scraper [--source SOURCE] [--date DATE] [--format FORMAT]
 | :--- | :--- | :--- | :--- | :--- |
 | `--source` | String | `forex`, `crypto`, `energy`, `metals` | `forex` | Financial market calendar to query. |
 | `--date` | String | `YYYY-MM-DD` | Today | Specific calendar date to query. |
+| `--start-date` | String | `YYYY-MM-DD` | `None` | Start date for historical range scraping (requires `--end-date`). |
+| `--end-date` | String | `YYYY-MM-DD` | `None` | End date for historical range scraping (requires `--start-date`). |
+| `--delay` | Float | `>= 0` | `1.0` | Delay in seconds between consecutive date requests. |
+| `--timezone` | String | `UTC`, `local`, IANA name | `None` | Normalize event timestamps into the target timezone. |
 | `--format` | String | `json`, `table` | `json` | Output formatting style. |
 | `-h`, `--help` | Flag | N/A | N/A | Print command line help and options. |
 
@@ -41,10 +45,19 @@ Output raw JSON to standard output, suitable for redirection or piping into `jq`
 forex-scraper --source crypto --format json | jq '.[] | select(.impact == "high")'
 ```
 
-### 3. Historical Date Scraping
+### 3. Historical Date & Range Scraping
 
-Fetch calendar data for a specific historical date:
+Fetch calendar data for a specific historical date or a date range with rate-limit throttling:
 
 ```bash
 forex-scraper --source energy --date 2026-09-15 --format table
+forex-scraper --source forex --start-date 2026-09-14 --end-date 2026-09-16 --delay 1.5 --timezone UTC --format table
+```
+
+### 4. Timezone Localization
+
+Normalize timestamps into `UTC`, `local`, or any IANA timezone:
+
+```bash
+forex-scraper --source forex --timezone America/New_York --format table
 ```

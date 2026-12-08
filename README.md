@@ -179,6 +179,10 @@ The `forex-scraper` command accepts the following arguments:
 | :--- | :--- | :--- | :--- | :--- |
 | `--source` | String | `forex`, `crypto`, `energy`, `metals` | `forex` | Target financial calendar to scrape. |
 | `--date` | String | Format: `YYYY-MM-DD` | Today | Specific calendar date to query. |
+| `--start-date` | String | Format: `YYYY-MM-DD` | `None` | Start date for historical range scraping (requires `--end-date`). |
+| `--end-date` | String | Format: `YYYY-MM-DD` | `None` | End date for historical range scraping (requires `--start-date`). |
+| `--delay` | Float | `>= 0` | `1.0` | Delay in seconds between consecutive date requests. |
+| `--timezone` | String | `UTC`, `local`, IANA name | `None` | Normalize event timestamps into the target timezone. |
 | `--format` | String | `json`, `table` | `json` | Output formatting engine. |
 | `-h`, `--help` | Flag | N/A | N/A | Display flag documentation. |
 

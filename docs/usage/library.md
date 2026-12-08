@@ -23,12 +23,59 @@ now = datetime.now()
 # 2. Build target URL
 url = forex_factory_scraper.get_url(day=now.day, month=now.month, year=now.year, timeline="day")
 
-# 3. Fetch and parse records
-events = forex_factory_scraper.get_records(url)
+# 3. Fetch and parse records (with optional timezone localization)
+events = forex_factory_scraper.get_records(url, timezone="UTC")
 
 # 4. Iterate over typed EconomicEvent objects
 for event in events:
     print(f"[{event.time}] {event.currency} - {event.event} (Impact: {event.impact})")
+```
+
+---
+
+## Historical Date Range Scraping
+
+Use `get_records_range()` to scrape consecutive dates with automatic rate-limit throttling:
+
+```python
+from datetime import date
+from forex_pytory.core.scraper import forex_factory_scraper, get_records_range
+
+events = get_records_range(
+    forex_factory_scraper,
+    start_date=date(2026, 9, 14),
+    end_date=date(2026, 9, 16),
+    delay=1.0,
+    timezone="Europe/Istanbul",
+)
+```
+
+---
+
+## Async SDK (`AsyncCalendarClient`)
+
+Use `AsyncCalendarClient` for non-blocking `asyncio` calendar queries:
+
+```python
+import asyncio
+from datetime import date
+from forex_pytory.core.scraper import AsyncCalendarClient
+
+
+async def main():
+    client = AsyncCalendarClient(max_concurrency=4)
+    events = await client.get_records(source="forex", timezone="UTC")
+    range_events = await client.get_records_range(
+        source="crypto",
+        start_date=date(2026, 9, 14),
+        end_date=date(2026, 9, 16),
+        delay=1.0,
+        timezone="local",
+    )
+    print(f"Today: {len(events)}, Range: {len(range_events)}")
+
+
+asyncio.run(main())
 ```
 
 ---
