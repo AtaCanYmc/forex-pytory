@@ -10,7 +10,10 @@ from forex_pytory.core.export import export_events
 from forex_pytory.core.history import HistoricalQueryEngine
 from forex_pytory.core.indicators import IndicatorRegistry
 from forex_pytory.core.models import EconomicEvent
-from forex_pytory.core.surprise import compute_surprise
+from forex_pytory.core.surprise import (
+    compute_historical_surprise_stats,
+    compute_surprise,
+)
 from forex_pytory.core.webhook import format_webhook_payload
 
 
@@ -185,3 +188,19 @@ def test_webhook_generic_payload_serializes_datetimes():
     payload = format_webhook_payload([ev], provider="generic")
     dumped = json.dumps(payload)
     assert "2025-01-06T13:30:00" in dumped
+
+
+def test_historical_surprise_exact_numerical_calculations():
+    # Historical surprises: [0.1, 0.2, 0.3] -> mean = 0.2, sample std_dev = 0.1
+    # Current surprise: 0.4 - 0.1 = 0.3 -> z_score = (0.3 - 0.2) / 0.1 = 1.0, percentile = 100.0
+    stats = compute_historical_surprise_stats(
+        "0.4%",
+        "0.1%",
+        [("0.2%", "0.1%"), ("0.3%", "0.1%"), ("0.4%", "0.1%")],
+        higher_is_better=True,
+    )
+    assert stats.status == "ok"
+    assert stats.mean == Decimal("0.2")
+    assert stats.std_dev == Decimal("0.1")
+    assert stats.z_score == Decimal("1")
+    assert stats.percentile == Decimal("100")
