@@ -1,6 +1,8 @@
 import logging
 import random
 import time
+from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
 from urllib.parse import urlparse
 import cloudscraper
 
@@ -19,7 +21,14 @@ def _retry_delay(
         try:
             return min(max_delay, max(0.0, float(retry_after)))
         except ValueError:
-            pass
+            try:
+                target_dt = parsedate_to_datetime(retry_after)
+                if target_dt.tzinfo is None:
+                    target_dt = target_dt.replace(tzinfo=timezone.utc)
+                delta = (target_dt - datetime.now(timezone.utc)).total_seconds()
+                return min(max_delay, max(0.0, delta))
+            except (TypeError, ValueError):
+                logger.debug("Ignoring malformed Retry-After header: %r", retry_after)
     base = backoff_factor * (2**attempt)
     jitter = random.uniform(0, base * 0.25)  # nosec B311
     return min(max_delay, base + jitter)

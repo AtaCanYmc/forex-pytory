@@ -78,9 +78,31 @@ def export_events(
                 conn.execute(
                     f"ALTER TABLE {table_name} ADD COLUMN event_key TEXT"  # nosec B608
                 )
-                conn.execute(
-                    f"CREATE UNIQUE INDEX IF NOT EXISTS idx_{table_name}_event_key ON {table_name}(event_key)"  # nosec B608
-                )
+                legacy_rows = conn.execute(
+                    f"SELECT rowid, id, time, currency, event FROM {table_name}"  # nosec B608
+                ).fetchall()
+                for rowid, eid, etime, ecurr, eevent in legacy_rows:
+                    ek = _compute_event_key(
+                        {
+                            "ID": eid,
+                            "Time": etime,
+                            "Currency": ecurr,
+                            "Event": eevent,
+                        }
+                    )
+                    conn.execute(
+                        f"UPDATE {table_name} SET event_key = ? WHERE rowid = ?",  # nosec B608
+                        (ek, rowid),
+                    )
+                try:
+                    conn.execute(
+                        f"CREATE UNIQUE INDEX IF NOT EXISTS "  # nosec B608
+                        f"idx_{table_name}_event_key ON {table_name}(event_key)"
+                    )
+                except sqlite3.IntegrityError as exc:
+                    raise RuntimeError(
+                        f"Cannot migrate {table_name!r}: duplicate legacy events detected."
+                    ) from exc
             if "updated_at" not in existing_cols:
                 conn.execute(
                     f"ALTER TABLE {table_name} ADD COLUMN updated_at TEXT"  # nosec B608

@@ -35,7 +35,7 @@ def test_webhook_ssrf_dns_ipv6_metadata_and_redirect():
     handler = _SafeRedirectHandler(allow_private=False)
     req = urllib.request.Request("https://public.example.com/hook", method="POST")
     with pytest.raises(ValueError, match="Blocked private"):
-        handler.redirect_request(req, None, 302, "Found", {}, "http://127.0.0.1/admin")
+        handler.redirect_request(req, None, 302, "Found", {}, "https://127.0.0.1/admin")
 
 
 def test_sqlite_legacy_schema_migration(tmp_path):

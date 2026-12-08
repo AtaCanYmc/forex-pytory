@@ -106,6 +106,10 @@ class _SafeRedirectHandler(urllib.request.HTTPRedirectHandler):
         self.allow_private = allow_private
 
     def redirect_request(self, req, fp, code, msg, headers, newurl):
+        orig_scheme = urlparse(req.full_url).scheme
+        new_scheme = urlparse(newurl).scheme
+        if orig_scheme == "https" and new_scheme != "https":
+            raise ValueError(f"Blocked insecure redirect from HTTPS to {new_scheme!r}.")
         _validate_webhook_url(newurl, allow_private=self.allow_private)
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
