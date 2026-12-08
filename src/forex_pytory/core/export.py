@@ -23,8 +23,9 @@ _COLUMNS = [
 ]
 
 
-def _compute_event_key(row: dict) -> str:
-    prefix = f"{row['Source']}|" if row.get("Source") else ""
+def _compute_event_key(row: dict, source: Optional[str] = None) -> str:
+    src = source or row.get("Source")
+    prefix = f"{src}|" if src else ""
     if row.get("ID"):
         return f"{prefix}{row['ID']}"
     raw = f"{prefix}{row.get('Time', '')}|{row.get('Currency', '')}|{row.get('Event', '')}"
@@ -113,14 +114,24 @@ def export_events(
                     snapshot_id INTEGER PRIMARY KEY AUTOINCREMENT,
                     event_key TEXT NOT NULL,
                     fetched_at TEXT NOT NULL,
+                    time TEXT,
+                    event TEXT,
                     forecast TEXT,
                     actual TEXT,
                     previous TEXT,
                     impact TEXT
                 )
                 """)
-            for row in rows:
-                ek = _compute_event_key(row)
+            snap_cols = {
+                r[1]
+                for r in conn.execute("PRAGMA table_info(event_snapshots)").fetchall()
+            }
+            if "time" not in snap_cols:
+                conn.execute("ALTER TABLE event_snapshots ADD COLUMN time TEXT")
+            if "event" not in snap_cols:
+                conn.execute("ALTER TABLE event_snapshots ADD COLUMN event TEXT")
+            for ev_obj, row in zip(events, rows):
+                ek = _compute_event_key(row, source=ev_obj.source)
                 conn.execute(
                     f"""
                     INSERT INTO {table_name}
@@ -128,6 +139,8 @@ def export_events(
                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     ON CONFLICT(event_key) DO UPDATE SET
                         time = excluded.time,
+                        currency = excluded.currency,
+                        event = excluded.event,
                         forecast = excluded.forecast,
                         actual = excluded.actual,
                         previous = excluded.previous,
@@ -149,7 +162,7 @@ def export_events(
                 )
                 last = conn.execute(
                     """
-                    SELECT forecast, actual, previous, impact
+                    SELECT time, event, forecast, actual, previous, impact
                     FROM event_snapshots
                     WHERE event_key = ?
                     ORDER BY snapshot_id DESC LIMIT 1
@@ -157,6 +170,8 @@ def export_events(
                     (ek,),
                 ).fetchone()
                 current_vals = (
+                    row.get("Time"),
+                    row.get("Event"),
                     row.get("Forecast"),
                     row.get("Actual"),
                     row.get("Previous"),
@@ -166,8 +181,8 @@ def export_events(
                     conn.execute(
                         """
                         INSERT INTO event_snapshots
-                        (event_key, fetched_at, forecast, actual, previous, impact)
-                        VALUES (?, ?, ?, ?, ?, ?)
+                        (event_key, fetched_at, time, event, forecast, actual, previous, impact)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
                         """,
                         (ek, now_iso, *current_vals),
                     )

@@ -130,6 +130,42 @@ asyncio.run(
 
 ---
 
+## Resumable Backfill Engine
+
+Use `run_backfill()` to ingest historical date ranges into SQLite with automatic checkpointing (`backfill_jobs`), revision snapshots (`event_snapshots`), and cancellation support:
+
+```python
+from datetime import date
+from forex_pytory.core.backfill import run_backfill
+from forex_pytory.core.scraper import forex_factory_scraper
+
+result = run_backfill(
+    forex_factory_scraper,
+    source="forex",
+    start_date=date(2025, 1, 6),
+    end_date=date(2025, 1, 10),
+    db_path="out/history.sqlite",
+    delay=1.0,
+    timezone="UTC",
+)
+```
+
+---
+
+## Economic Value Normalization & Surprise
+
+Use `parse_economic_value()` and `compute_surprise()` for `Decimal`-backed financial value parsing and surprise calculation:
+
+```python
+from forex_pytory.core.surprise import compute_surprise, parse_economic_value
+
+val = parse_economic_value("-250K")  # Decimal('-250'), unit='K', status='ok'
+surprise = compute_surprise("0.4%", "0.2%", higher_is_better=True)
+print(surprise.absolute, surprise.relative, surprise.directional)
+```
+
+---
+
 ## EconomicEvent Data Model
 
 Each event returned by `get_records()` is an instance of the `EconomicEvent` Pydantic model:
