@@ -14,6 +14,8 @@ A Python library, CLI, and Model Context Protocol (MCP) server for extracting st
 [![MCP Optional](https://img.shields.io/badge/MCP-Optional-orange?style=flat-square)](docs/usage/mcp.md)
 [![Homebrew](https://img.shields.io/badge/Homebrew-Tap-FBB040?style=flat-square&logo=homebrew&logoColor=white)](https://github.com/AtaCanYmc/homebrew-tap)
 
+![forex-pytory CLI Demonstration](docs/images/demos/cli-demo.gif)
+
 ---
 
 ## Table of Contents

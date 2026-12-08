@@ -1,5 +1,7 @@
 # Python SDK Usage
 
+![forex-pytory Developer CLI Demonstration](../images/demos/developer-demo.gif)
+
 `forex-pytory` can be imported into Python projects, automated trading pipelines, and analytical notebooks.
 
 ---

@@ -2,7 +2,7 @@
 PYTHON ?= python3
 PIP ?= $(PYTHON) -m pip
 
-.PHONY: help install install-dev lint format format-check typecheck test test-cov check security pre-commit build docs-serve docs-build clean
+.PHONY: help install install-dev lint format format-check typecheck test test-cov check security pre-commit build docs-serve docs-build demo demo-cli demo-intelligence demo-developer clean
 
 help: ## Display this help message
 	@echo "Usage: make [target]"
@@ -55,6 +55,17 @@ docs-serve: ## Start local static documentation server
 
 docs-build: ## Verify static documentation site assets
 	@for f in index.html style.css app.js; do test -f site/$$f || { echo "Missing site/$$f"; exit 1; }; done; echo "Static documentation site assets verified in site/."
+
+demo-cli: ## Render CLI showcase demo with VHS
+	vhs demos/cli.tape
+
+demo-intelligence: ## Render Economic Intelligence demo with VHS
+	vhs demos/intelligence.tape
+
+demo-developer: ## Render Developer Experience demo with VHS
+	vhs demos/developer.tape
+
+demo: demo-cli demo-intelligence demo-developer ## Render all VHS demos
 
 clean: ## Remove build artifacts and caches
 	rm -rf build/ dist/ *.egg-info .eggs/

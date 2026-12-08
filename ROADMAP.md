@@ -16,30 +16,16 @@ This roadmap documents completed milestones and upcoming technical priorities fo
 
 ---
 
-## Upcoming Milestones
+## Completed Capabilities
 
-### v0.2.0 (Target: Q1 2027)
-
-- [x] **Custom Timezone Localization**: Add explicit `--timezone` flag and SDK parameter to normalize portal timestamps into local or UTC timezones.
-- [x] **Historical Date Range Scraping**: Enable date ranges (e.g. `--start-date` and `--end-date`) with automatic rate-limit throttling across consecutive dates.
-- [x] **Async SDK Support**: Provide native `asyncio` client interface for non-blocking calendar querying.
-
-### v0.3.0 (Target: Q2 2027)
-
-- [x] **Filter Presets**: Add filtering capabilities for currency pairs (e.g. `USD`, `EUR`), impact levels (`high`, `medium`), and event keywords.
-- [x] **Event Impact Notification Webhook**: Lightweight webhook dispatcher to push scheduled high-impact events to external endpoints (Slack, Discord, Telegram).
-
-### v0.4.0 — MCP Parity & Agent Ecosystem (Target: Q3 2027)
-
-- [x] **Async MCP Server Upgrade**: Migrate `forex-mcp` to `AsyncCalendarClient` with `timezone`, `start_date`/`end_date`, `currency`, `impact`, and `keyword` parameters.
-- [x] **MCP Resources & Configurable Namespace**: Expose structured `calendar://{source}/{date}` MCP resources and configurable tool/resource prefix (e.g. `PYTORY_MCP_NAMESPACE`).
-- [x] **Agent & Automation Templates**: Ready-to-use configuration recipes for Claude Desktop, LangChain, and n8n workflows.
-
-### v0.5.0 — Premium Data & Reliability (Target: Q4 2027)
-
-- [x] **TTL Response Caching**: In-memory/disk cache layer to reduce redundant portal requests and improve latency for repeated queries.
-- [x] **Export & Storage Adapters**: Built-in CSV, Parquet, and SQLite export helpers for quantitative backtesting pipelines.
-- [x] **Scheduled Daemon & Diff Alerts**: Background polling mode that detects newly released `Actual` values or revised `Previous` figures and triggers webhook alerts.
+- [x] **Custom Timezone Localization**: `--timezone` flag and SDK parameter (`UTC`, `local`, IANA `ZoneInfo`).
+- [x] **Historical Date Range Scraping**: `--start-date` and `--end-date` with automatic rate-limit throttling.
+- [x] **Async SDK Support**: `AsyncCalendarClient` with bounded concurrency and `TTLCache`.
+- [x] **Filter Presets**: `--currency`, `--impact`, and `--keyword` filtering.
+- [x] **Event Impact Notification Webhook**: `dispatch_webhook` for `generic`, `slack`, `discord`, and `telegram` with SSRF protections.
+- [x] **Async MCP Server Upgrade**: `forex-mcp` migrated to `AsyncCalendarClient` with `calendar://{source}/{date}` resources and `PYTORY_MCP_NAMESPACE`.
+- [x] **TTL Response Caching, Export Adapters & Daemon**: `TTLCache`, CSV/Parquet/SQLite (`ON CONFLICT` UPSERT + `event_snapshots`), and `poll_and_notify`.
+- [x] **Economic Intelligence Foundation**: `IndicatorRegistry`, `Decimal` surprise math, `HistoricalQueryEngine` (`as_of` point-in-time), and resumable `run_backfill`.
 
 ### v0.6.0 — Quantitative & AI Intelligence (Target: Q1 2028)
 
