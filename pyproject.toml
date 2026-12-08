@@ -10,6 +10,7 @@ authors = [
     { name = "Atacan", email = "atacanymc@gmail.com" }
 ]
 readme = "README.md"
+license = "Apache-2.0"
 requires-python = ">=3.11.5"
 dependencies = [
     "beautifulsoup4>=4.12.3,<4.16.0",
@@ -23,6 +24,13 @@ dependencies = [
 [project.scripts]
 forex-scraper = "forex_pytory.cli.main:main"
 forex-mcp = "forex_pytory.mcp.server:main"
+
+[project.urls]
+Homepage = "https://atacanymc.com.tr/forex-pytory/"
+Documentation = "https://atacanymc.com.tr/forex-pytory/"
+Repository = "https://github.com/AtaCanYmc/forex-pytory"
+Issues = "https://github.com/AtaCanYmc/forex-pytory/issues"
+Wiki = "https://github.com/AtaCanYmc/forex-pytory/wiki"
 
 [project.optional-dependencies]
 parquet = ["pyarrow>=14.0.0"]
