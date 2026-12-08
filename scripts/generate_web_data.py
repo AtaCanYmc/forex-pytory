@@ -1,0 +1,185 @@
+import argparse
+import json
+import os
+import tempfile
+from datetime import date, datetime, timezone
+from pathlib import Path
+from typing import Any, Dict, List, Optional
+
+from forex_pytory.core.indicators import IndicatorRegistry
+from forex_pytory.core.models import EconomicEvent
+from forex_pytory.core.scraper import (
+    crypto_craft_scraper,
+    energy_exch_scraper,
+    forex_factory_scraper,
+    metals_mine_scraper,
+)
+from forex_pytory.core.surprise import compute_surprise
+
+_SCRAPERS = {
+    "forex": forex_factory_scraper,
+    "crypto": crypto_craft_scraper,
+    "energy": energy_exch_scraper,
+    "metals": metals_mine_scraper,
+}
+
+SCHEMA_VERSION = "1.0.0"
+
+
+def _atomic_write_json(path: Path, payload: Any) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp_name = tempfile.mkstemp(dir=path.parent, suffix=".tmp")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            json.dump(payload, fh, indent=2)
+        os.replace(tmp_name, path)
+    except Exception:
+        Path(tmp_name).unlink(missing_ok=True)
+        raise
+
+
+def _normalize_record(
+    ev: EconomicEvent, source: str, registry: IndicatorRegistry, observed_at: str
+) -> Dict[str, Any]:
+    res = registry.resolve(ev.event or "", currency=ev.currency, source=source)
+    higher_is_better: Optional[bool] = None
+    if res.metadata and res.metadata.interpretation == "higher_positive":
+        higher_is_better = True
+    elif res.metadata and res.metadata.interpretation == "lower_positive":
+        higher_is_better = False
+    surprise = compute_surprise(
+        ev.actual, ev.forecast, higher_is_better=higher_is_better
+    )
+    return {
+        "event_key": f"{source}|{ev.id}" if ev.id else None,
+        "provider": source,
+        "currency": ev.currency,
+        "event": ev.event,
+        "scheduled_time": ev.time,
+        "observed_at": observed_at,
+        "impact": ev.impact,
+        "actual": ev.actual,
+        "forecast": ev.forecast,
+        "previous": ev.previous,
+        "indicator_id": res.indicator_id,
+        "resolution_status": res.status,
+        "surprise_absolute": (
+            str(surprise.absolute) if surprise.absolute is not None else None
+        ),
+        "surprise_directional": surprise.directional,
+    }
+
+
+def generate_dataset(
+    output_dir: Path,
+    providers: List[str],
+    target_date: Optional[date] = None,
+    demo: bool = False,
+) -> Dict[str, Any]:
+    """Generate versioned static JSON datasets with last-known-good preservation."""
+    now_iso = datetime.now(timezone.utc).isoformat()
+    dt = target_date or date.today()
+    registry = IndicatorRegistry()
+    calendar_path = output_dir / "calendar" / "latest.json"
+    manifest_path = output_dir / "manifest.json"
+
+    records: List[Dict[str, Any]] = []
+    provider_status: Dict[str, str] = {}
+
+    if demo:
+        demo_events = [
+            EconomicEvent(
+                ID="demo-1",
+                Time="2025-01-06 13:30",
+                Currency="USD",
+                Event="Core CPI m/m",
+                Impact="high",
+                Actual="0.4%",
+                Forecast="0.3%",
+                Previous="0.2%",
+            ),
+            EconomicEvent(
+                ID="demo-2",
+                Time="2025-01-06 15:00",
+                Currency="USD",
+                Event="ISM Manufacturing PMI",
+                Impact="high",
+                Actual="49.3",
+                Forecast="48.4",
+                Previous="48.4",
+            ),
+        ]
+        for ev in demo_events:
+            records.append(_normalize_record(ev, "forex", registry, now_iso))
+        provider_status["demo"] = "ok"
+    else:
+        for prov in providers:
+            scraper = _SCRAPERS.get(prov)
+            if scraper is None:
+                provider_status[prov] = "unknown_provider"
+                continue
+            try:
+                url = scraper.get_url(
+                    day=dt.day, month=dt.month, year=dt.year, timeline="day"
+                )
+                fetched = scraper.get_records(url, timezone="UTC")
+                for ev in fetched:
+                    records.append(_normalize_record(ev, prov, registry, now_iso))
+                provider_status[prov] = "ok"
+            except Exception as exc:
+                provider_status[prov] = f"error: {type(exc).__name__}"
+
+    all_failed = bool(providers) and all(
+        s.startswith("error:") for s in provider_status.values()
+    )
+    if all_failed and calendar_path.exists():
+        # Preserve last-known-good dataset
+        existing_manifest = (
+            json.loads(manifest_path.read_text(encoding="utf-8"))
+            if manifest_path.exists()
+            else {}
+        )
+        manifest = {
+            "schema_version": SCHEMA_VERSION,
+            "generated_at": now_iso,
+            "last_successful_collection": existing_manifest.get(
+                "last_successful_collection"
+            ),
+            "dataset_type": existing_manifest.get("dataset_type", "published"),
+            "provider_status": provider_status,
+            "record_count": existing_manifest.get("record_count", 0),
+            "stale": True,
+            "dataset_path": "calendar/latest.json",
+        }
+        _atomic_write_json(manifest_path, manifest)
+        return manifest
+
+    _atomic_write_json(calendar_path, {"records": records})
+    manifest = {
+        "schema_version": SCHEMA_VERSION,
+        "generated_at": now_iso,
+        "last_successful_collection": now_iso,
+        "dataset_type": "demonstration" if demo else "published",
+        "provider_status": provider_status,
+        "record_count": len(records),
+        "stale": False,
+        "dataset_path": "calendar/latest.json",
+    }
+    _atomic_write_json(manifest_path, manifest)
+    return manifest
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Generate static web datasets.")
+    parser.add_argument("--output-dir", type=Path, default=Path("site/data"))
+    parser.add_argument("--providers", type=str, default="")
+    parser.add_argument("--demo", action="store_true")
+    args = parser.parse_args()
+
+    provs = [p.strip() for p in args.providers.split(",") if p.strip()]
+    manifest = generate_dataset(args.output_dir, providers=provs, demo=args.demo)
+    print(json.dumps(manifest, indent=2))
+
+
+if __name__ == "__main__":
+    main()

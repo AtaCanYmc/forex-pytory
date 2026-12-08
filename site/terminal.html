@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Economic Research Terminal — Forex-Pytory</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="index.html" class="brand">
+        <img src="favicon.svg" alt="Forex-Pytory" class="brand-icon">
+        <span>forex-pytory</span>
+        <span class="version-pill">Terminal</span>
+      </a>
+      <nav aria-label="Terminal Navigation">
+        <ul class="nav-links">
+          <li><a href="index.html" class="nav-link">Home</a></li>
+          <li><a href="terminal.html" class="nav-link" aria-current="page">Research Terminal</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section>
+      <div class="container">
+        <p class="section-kicker">Economic Research Terminal</p>
+        <h1 class="section-title">Dataset Explorer</h1>
+        <p id="dataset-status" class="section-subtitle">Loading dataset manifest...</p>
+
+        <div class="filter-bar">
+          <input id="t-search" type="search" class="search-input" placeholder="Search event..." aria-label="Search events">
+          <select id="t-currency" class="filter-select" aria-label="Filter by currency">
+            <option value="ALL">Currency: ALL</option>
+          </select>
+          <select id="t-impact" class="filter-select" aria-label="Filter by impact">
+            <option value="ALL">Impact: ALL</option>
+            <option value="high">high</option>
+            <option value="medium">medium</option>
+            <option value="low">low</option>
+          </select>
+          <button id="t-clear" class="btn-secondary" type="button">Clear</button>
+          <span id="t-count" class="results-meta"></span>
+        </div>
+
+        <div class="data-table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Time (UTC)</th>
+                <th>Provider</th>
+                <th>Currency</th>
+                <th>Event</th>
+                <th>Impact</th>
+                <th>Actual</th>
+                <th>Forecast</th>
+                <th>Previous</th>
+              </tr>
+            </thead>
+            <tbody id="t-tbody"></tbody>
+          </table>
+        </div>
+
+        <div id="t-detail" class="lifecycle-box" style="display:none;" aria-live="polite">
+          <div class="panel-header">
+            <span id="d-title">EVENT DETAIL</span>
+            <span id="d-key" class="demo-badge"></span>
+          </div>
+          <p id="d-meta" class="mono-num" style="font-size:12px;color:var(--text-muted);"></p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="terminal.js"></script>
+</body>
+</html>

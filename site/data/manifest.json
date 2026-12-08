@@ -1,0 +1,12 @@
+{
+  "schema_version": "1.0.0",
+  "generated_at": "2026-12-08T20:32:35.245683+00:00",
+  "last_successful_collection": "2026-12-08T20:32:35.245683+00:00",
+  "dataset_type": "demonstration",
+  "provider_status": {
+    "demo": "ok"
+  },
+  "record_count": 2,
+  "stale": false,
+  "dataset_path": "calendar/latest.json"
+}
