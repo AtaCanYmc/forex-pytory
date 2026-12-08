@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="images/banner.png" alt="Forex-Pytory Banner" width="100%">
+  <img src="https://raw.githubusercontent.com/AtaCanYmc/forex-pytory/v0.4.0/images/banner.png" alt="Forex-Pytory Banner" width="100%"> <!-- x-release-please-version -->
 </p>
 
 # forex-pytory
@@ -10,11 +10,11 @@ A Python library, CLI, and Model Context Protocol (MCP) server for extracting st
 [![PyPI Version](https://img.shields.io/pypi/v/forex-pytory.svg?style=flat-square)](https://pypi.org/project/forex-pytory/)
 [![Documentation](https://img.shields.io/badge/docs-website-10b981?style=flat-square)](https://atacanymc.com.tr/forex-pytory/)
 [![Python Version](https://img.shields.io/badge/python-3.11%20|%203.12%20|%203.13-blue?style=flat-square&logo=python)](https://www.python.org/)
-[![License](https://img.shields.io/badge/License-Apache_2.0-green.svg?style=flat-square)](LICENSE)
-[![MCP Optional](https://img.shields.io/badge/MCP-Optional-orange?style=flat-square)](docs/usage/mcp.md)
+[![License](https://img.shields.io/badge/License-Apache_2.0-green.svg?style=flat-square)](https://github.com/AtaCanYmc/forex-pytory/blob/main/LICENSE)
+[![MCP Optional](https://img.shields.io/badge/MCP-Optional-orange?style=flat-square)](https://github.com/AtaCanYmc/forex-pytory/blob/main/docs/usage/mcp.md)
 [![Homebrew](https://img.shields.io/badge/Homebrew-Tap-FBB040?style=flat-square&logo=homebrew&logoColor=white)](https://github.com/AtaCanYmc/homebrew-tap)
 
-![forex-pytory CLI Demonstration](docs/images/demos/cli-demo.gif)
+![forex-pytory CLI Demonstration](https://raw.githubusercontent.com/AtaCanYmc/forex-pytory/v0.4.0/docs/images/demos/cli-demo.gif) <!-- x-release-please-version -->
 
 ---
 
@@ -52,7 +52,7 @@ Key characteristics:
 
 The following diagram illustrates data flow from upstream financial portals to consumers:
 
-![Architecture: portals to HTTP engine, parser, validation, then CLI, SDK and MCP](docs/images/architecture.svg)
+![Architecture: portals to HTTP engine, parser, validation, then CLI, SDK and MCP](https://raw.githubusercontent.com/AtaCanYmc/forex-pytory/v0.4.0/docs/images/architecture.svg) <!-- x-release-please-version -->
 
 ---
 
@@ -184,7 +184,7 @@ The server exposes:
 - **Tool** `fetch_economic_events` (or `{PYTORY_MCP_NAMESPACE}_fetch_economic_events`): Powered by `AsyncCalendarClient`, accepting `source` (`forex`, `crypto`, `energy`, `metals`), `date`, `start_date`/`end_date`, `delay`, `timezone`, `currency`, `impact`, and `keyword`.
 - **Resource Template** `calendar://{source}/{date}`: Read structured JSON events directly for a market source and date (`YYYY-MM-DD` or `today`).
 
-See [docs/usage/mcp.md](docs/usage/mcp.md) for LangChain and n8n integration templates.
+See [docs/usage/mcp.md](https://github.com/AtaCanYmc/forex-pytory/blob/main/docs/usage/mcp.md) for LangChain and n8n integration templates.
 
 ---
 
@@ -274,13 +274,13 @@ The source portals display timestamps according to the session timezone cookie. 
 
 ## Governance & Security
 
-- **Contributing**: Review [CONTRIBUTING.md](CONTRIBUTING.md) for Conventional Commits standards, branch rules, and verification checklists.
-- **Security Policy**: For vulnerability reporting workflows and response SLAs, see [SECURITY.md](SECURITY.md).
-- **Roadmap**: Track completed features and future technical milestones in [ROADMAP.md](ROADMAP.md).
+- **Contributing**: Review [CONTRIBUTING.md](https://github.com/AtaCanYmc/forex-pytory/blob/main/CONTRIBUTING.md) for Conventional Commits standards, branch rules, and verification checklists.
+- **Security Policy**: For vulnerability reporting workflows and response SLAs, see [SECURITY.md](https://github.com/AtaCanYmc/forex-pytory/blob/main/SECURITY.md).
+- **Roadmap**: Track completed features and future technical milestones in [ROADMAP.md](https://github.com/AtaCanYmc/forex-pytory/blob/main/ROADMAP.md).
 
 ---
 
 ## License & Disclaimer
 
-- **License**: Apache License 2.0. See [LICENSE](LICENSE) for details.
-- **Disclaimer**: The data extracted by this tool is for informational purposes only. See [DISCLAIMER.md](DISCLAIMER.md) for full legal disclosures.
+- **License**: Apache License 2.0. See [LICENSE](https://github.com/AtaCanYmc/forex-pytory/blob/main/LICENSE) for details.
+- **Disclaimer**: The data extracted by this tool is for informational purposes only. See [DISCLAIMER.md](https://github.com/AtaCanYmc/forex-pytory/blob/main/DISCLAIMER.md) for full legal disclosures.
