@@ -4,8 +4,10 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 
-from forex_pytory.core.models import EconomicEvent
-from forex_pytory.mcp.server import (
+pytest.importorskip("mcp")
+
+from forex_pytory.core.models import EconomicEvent  # noqa: E402
+from forex_pytory.mcp.server import (  # noqa: E402
     handle_call_tool,
     handle_list_resource_templates,
     handle_list_tools,

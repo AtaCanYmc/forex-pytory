@@ -19,7 +19,6 @@ from forex_pytory.core.scraper.forexfactory_sitemap import (
     parse_child_sitemap,
     parse_sitemap_index,
 )
-from forex_pytory.mcp.server import handle_call_tool, handle_read_resource
 
 
 def test_http_get_page_html_success_and_error():
@@ -142,6 +141,9 @@ def test_cli_range_and_watch_and_errors(capsys):
 
 
 def test_mcp_error_paths():
+    pytest.importorskip("mcp")
+    from forex_pytory.mcp.server import handle_call_tool, handle_read_resource
+
     with pytest.raises(ValueError, match="Unknown tool"):
         asyncio.run(handle_call_tool("unknown_tool", {}))
 

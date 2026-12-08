@@ -49,10 +49,12 @@ def run_backfill(
             "SELECT last_completed_date, status FROM backfill_jobs WHERE job_id = ?",
             (job_id,),
         ).fetchone()
-        if row and row[0] and row[1] != "completed":
-            resume_from = date.fromisoformat(row[0]) + timedelta(days=1)
-        elif row and row[1] == "completed":
+        if row and row[1] == "completed":
             return {"job_id": job_id, "status": "completed", "processed": 0}
+        if row:
+            resume_from = (
+                date.fromisoformat(row[0]) + timedelta(days=1) if row[0] else start_date
+            )
         else:
             resume_from = start_date
             conn.execute(

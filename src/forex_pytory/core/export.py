@@ -115,6 +115,8 @@ def export_events(
                     snapshot_id INTEGER PRIMARY KEY AUTOINCREMENT,
                     event_key TEXT NOT NULL,
                     fetched_at TEXT NOT NULL,
+                    source TEXT,
+                    currency TEXT,
                     time TEXT,
                     event TEXT,
                     forecast TEXT,
@@ -127,17 +129,25 @@ def export_events(
                 r[1]
                 for r in conn.execute("PRAGMA table_info(event_snapshots)").fetchall()
             }
+            if "source" not in snap_cols:
+                conn.execute("ALTER TABLE event_snapshots ADD COLUMN source TEXT")
+            if "currency" not in snap_cols:
+                conn.execute("ALTER TABLE event_snapshots ADD COLUMN currency TEXT")
             if "time" not in snap_cols:
                 conn.execute("ALTER TABLE event_snapshots ADD COLUMN time TEXT")
             if "event" not in snap_cols:
                 conn.execute("ALTER TABLE event_snapshots ADD COLUMN event TEXT")
             for ev_obj, row in zip(events, rows):
                 ek = _compute_event_key(row, source=ev_obj.source)
-                obs_iso = (
-                    ev_obj.fetched_at.isoformat()
-                    if ev_obj.fetched_at is not None
-                    else now_iso
-                )
+                if ev_obj.fetched_at is not None:
+                    f_dt = ev_obj.fetched_at
+                    if f_dt.tzinfo is None:
+                        f_dt = f_dt.replace(tzinfo=timezone.utc)
+                    else:
+                        f_dt = f_dt.astimezone(timezone.utc)
+                    obs_iso = f_dt.isoformat()
+                else:
+                    obs_iso = now_iso
                 conn.execute(
                     f"""
                     INSERT INTO {table_name}
@@ -170,14 +180,16 @@ def export_events(
                 )
                 last = conn.execute(
                     """
-                    SELECT time, event, forecast, actual, previous, impact
+                    SELECT source, currency, time, event, forecast, actual, previous, impact
                     FROM event_snapshots
                     WHERE event_key = ?
-                    ORDER BY snapshot_id DESC LIMIT 1
+                    ORDER BY fetched_at DESC, snapshot_id DESC LIMIT 1
                     """,
                     (ek,),
                 ).fetchone()
                 current_vals = (
+                    ev_obj.source,
+                    row.get("Currency"),
                     row.get("Time"),
                     row.get("Event"),
                     row.get("Forecast"),
@@ -189,8 +201,8 @@ def export_events(
                     conn.execute(
                         """
                         INSERT INTO event_snapshots
-                        (event_key, fetched_at, time, event, forecast, actual, previous, impact)
-                        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                        (event_key, fetched_at, source, currency, time, event, forecast, actual, previous, impact)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                         """,
                         (ek, obs_iso, *current_vals),
                     )

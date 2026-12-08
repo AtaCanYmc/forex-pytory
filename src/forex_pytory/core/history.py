@@ -1,10 +1,16 @@
 import contextlib
 import sqlite3
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from .indicators import IndicatorRegistry
+
+
+def _to_utc_iso(dt: datetime) -> str:
+    if dt.tzinfo is None:
+        return dt.replace(tzinfo=timezone.utc).isoformat()
+    return dt.astimezone(timezone.utc).isoformat()
 
 
 class HistoricalQueryEngine:
@@ -26,25 +32,40 @@ class HistoricalQueryEngine:
     def get_revisions(
         self, event_key: str, as_of: Optional[datetime] = None
     ) -> List[Dict[str, Any]]:
-        """Return ordered revision snapshots for event_key, optionally bounded by as_of."""
+        """Return chronologically ordered snapshots for event_key."""
         query = (
-            "SELECT snapshot_id, event_key, fetched_at, time, event, "
+            "SELECT snapshot_id, event_key, fetched_at, source, currency, time, event, "
             "forecast, actual, previous, impact "
             "FROM event_snapshots WHERE event_key = ?"
         )
         params: List[Any] = [event_key]
         if as_of is not None:
             query += " AND fetched_at <= ?"
-            params.append(as_of.isoformat())
-        query += " ORDER BY snapshot_id ASC"
+            params.append(_to_utc_iso(as_of))
+        query += " ORDER BY fetched_at ASC, snapshot_id ASC"
         with contextlib.closing(self._connect()) as conn:
             rows = conn.execute(query, params).fetchall()
         return [dict(r) for r in rows]
 
-    def get_first_release(self, event_key: str) -> Optional[Dict[str, Any]]:
-        """Return the earliest observed snapshot for event_key."""
+    def get_first_observation(self, event_key: str) -> Optional[Dict[str, Any]]:
+        """Return the earliest observation known to this system."""
         revs = self.get_revisions(event_key)
         return revs[0] if revs else None
+
+    def get_first_release(self, event_key: str) -> Optional[Dict[str, Any]]:
+        """Deprecated alias for get_first_observation()."""
+        return self.get_first_observation(event_key)
+
+    def get_original_release(self, event_key: str) -> Optional[Dict[str, Any]]:
+        """Return original release if provider-verified; None when provenance is unknown."""
+        return None
+
+    def get_event_as_of(
+        self, event_key: str, as_of: datetime
+    ) -> Optional[Dict[str, Any]]:
+        """Return the latest snapshot for event_key observed at or before as_of."""
+        revs = self.get_revisions(event_key, as_of=as_of)
+        return revs[-1] if revs else None
 
     def query_events(
         self,
@@ -53,7 +74,7 @@ class HistoricalQueryEngine:
         indicator_id: Optional[str] = None,
         as_of: Optional[datetime] = None,
     ) -> List[Dict[str, Any]]:
-        """Query latest (or point-in-time as_of) events with optional filters."""
+        """Query latest (or point-in-time as_of) events without future leakage."""
         with contextlib.closing(self._connect()) as conn:
             if as_of is None:
                 sql = "SELECT * FROM economic_events WHERE 1=1"
@@ -67,22 +88,29 @@ class HistoricalQueryEngine:
                 rows = [dict(r) for r in conn.execute(sql, params).fetchall()]
             else:
                 sql = """
-                    SELECT s.*, e.currency
-                    FROM event_snapshots s
-                    JOIN economic_events e ON e.event_key = s.event_key
-                    WHERE s.snapshot_id IN (
-                        SELECT MAX(snapshot_id)
+                    WITH ranked AS (
+                        SELECT
+                            snapshot_id, event_key, fetched_at, source, currency,
+                            time, event, forecast, actual, previous, impact,
+                            ROW_NUMBER() OVER (
+                                PARTITION BY event_key
+                                ORDER BY fetched_at DESC, snapshot_id DESC
+                            ) AS rn
                         FROM event_snapshots
                         WHERE fetched_at <= ?
-                        GROUP BY event_key
                     )
+                    SELECT
+                        snapshot_id, event_key, fetched_at, source, currency,
+                        time, event, forecast, actual, previous, impact
+                    FROM ranked
+                    WHERE rn = 1
                 """
-                params = [as_of.isoformat()]
+                params = [_to_utc_iso(as_of)]
                 if currency:
-                    sql += " AND UPPER(e.currency) = UPPER(?)"
+                    sql += " AND UPPER(currency) = UPPER(?)"
                     params.append(currency)
                 if impact:
-                    sql += " AND LOWER(s.impact) = LOWER(?)"
+                    sql += " AND LOWER(impact) = LOWER(?)"
                     params.append(impact)
                 rows = [dict(r) for r in conn.execute(sql, params).fetchall()]
 

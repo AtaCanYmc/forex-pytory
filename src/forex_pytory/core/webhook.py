@@ -29,7 +29,7 @@ def format_webhook_payload(
     """Build a provider-specific JSON-serializable payload for economic events."""
     prov = provider.strip().lower()
     if prov == "generic":
-        return [e.model_dump(by_alias=True) for e in events]
+        return [e.model_dump(by_alias=True, mode="json") for e in events]
 
     summary = (
         f"Economic Calendar Alert ({len(events)} events):\n"

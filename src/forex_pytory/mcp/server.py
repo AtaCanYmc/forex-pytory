@@ -5,10 +5,15 @@ import os
 from datetime import date, datetime
 from urllib.parse import urlparse
 
-import mcp.server.stdio
-import mcp.types as types
-from mcp.server import NotificationOptions, Server
-from mcp.server.models import InitializationOptions
+try:
+    import mcp.server.stdio
+    import mcp.types as types
+    from mcp.server import NotificationOptions, Server
+    from mcp.server.models import InitializationOptions
+except ImportError as exc:
+    raise RuntimeError(
+        'MCP server requires optional dependencies. Install with: pip install "forex-pytory[mcp]"'
+    ) from exc
 
 from .. import __version__
 from ..core.scraper import AsyncCalendarClient

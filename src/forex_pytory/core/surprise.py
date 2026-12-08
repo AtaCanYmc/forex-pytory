@@ -69,6 +69,23 @@ def parse_economic_value(raw: Optional[str]) -> EconomicValue:
     return EconomicValue(raw=raw, value=val, unit=unit, status="ok")
 
 
+_SCALE_FACTORS = {
+    "K": Decimal("1000"),
+    "M": Decimal("1000000"),
+    "B": Decimal("1000000000"),
+}
+
+
+def _normalize_scale(ev: EconomicValue) -> Tuple[Optional[Decimal], Optional[str]]:
+    if ev.value is None:
+        return None, ev.unit
+    if ev.unit and ev.unit[-1] in _SCALE_FACTORS:
+        factor = _SCALE_FACTORS[ev.unit[-1]]
+        base_unit = ev.unit[:-1] or None
+        return ev.value * factor, base_unit
+    return ev.value, ev.unit
+
+
 def compute_surprise(
     actual_raw: Optional[str],
     forecast_raw: Optional[str],
@@ -82,10 +99,13 @@ def compute_surprise(
         return SurpriseResult(status="missing_input")
     if actual.value is None or forecast.value is None:
         return SurpriseResult(status="non_numeric")
-    if actual.unit != forecast.unit:
+
+    act_val, act_unit = _normalize_scale(actual)
+    fcst_val, fcst_unit = _normalize_scale(forecast)
+    if act_unit != fcst_unit or act_val is None or fcst_val is None:
         return SurpriseResult(status="unit_mismatch")
 
-    absolute = actual.value - forecast.value
+    absolute = act_val - fcst_val
     directional: Optional[Literal["positive", "negative", "neutral"]] = None
     if higher_is_better is not None:
         if absolute == 0:
@@ -97,7 +117,7 @@ def compute_surprise(
         else:
             directional = "negative"
 
-    if forecast.value == 0:
+    if fcst_val == 0:
         return SurpriseResult(
             absolute=absolute,
             relative=None,
@@ -105,7 +125,7 @@ def compute_surprise(
             status="zero_forecast",
         )
 
-    relative = absolute / abs(forecast.value)
+    relative = absolute / abs(fcst_val)
     return SurpriseResult(
         absolute=absolute,
         relative=relative,
