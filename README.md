@@ -94,6 +94,9 @@ pip install forex-pytory
 pip install "forex-pytory[parquet]"
 pip install "forex-pytory[mcp]"
 pip install "forex-pytory[dev]"
+
+# Homebrew (core CLI)
+brew install atacanymc/tap/forex-pytory
 ```
 
 To include development or documentation tooling:
