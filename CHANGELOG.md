@@ -1,5 +1,35 @@
 # Changelog
 
+## [0.3.0](https://github.com/AtaCanYmc/forex-pytory/compare/v0.2.0...v0.3.0) (2026-12-08)
+
+
+### Features
+
+* add event filtering by currency, impact, and keywords; update CLI and webhook support ([c571f44](https://github.com/AtaCanYmc/forex-pytory/commit/c571f44a7ed9867eed71790145c944c24b35b1e4))
+* add test coverage for scraper functionality and enhance Makefile with new targets ([fcbdb44](https://github.com/AtaCanYmc/forex-pytory/commit/fcbdb44caccc6ce06348f810fa0f0c221ea58b51))
+* add timezone normalization and historical range scraping support ([4af10f6](https://github.com/AtaCanYmc/forex-pytory/commit/4af10f6a5163d2dc3d41774f48bcc8ffeabff098))
+* add timezone, date range, async SDK, filters, webhooks, and security fix ([7192f0e](https://github.com/AtaCanYmc/forex-pytory/commit/7192f0e0010ff20323d1fce4b23ed48d0b84b167))
+* enhance event key computation with source prefix and add tests for calendar parsing ([50ef455](https://github.com/AtaCanYmc/forex-pytory/commit/50ef455450eec105e663284787fd5cbdb067acdc))
+* enhance HTTP retry logic with improved date handling, add legacy event key migration, and implement secure redirect validation for webhooks ([b3528e8](https://github.com/AtaCanYmc/forex-pytory/commit/b3528e855f08e717449aa7afc81f8bdf6622cf4a))
+* enhance MCP server with async support, resource templates, and improved tool parameters ([a851583](https://github.com/AtaCanYmc/forex-pytory/commit/a851583e193cc064f7639c4dc8aed5d0d7779650))
+* enhance scraper with centralized timezone registry, improve HTTP request handling with retries, and add webhook SSRF protection ([e5408d4](https://github.com/AtaCanYmc/forex-pytory/commit/e5408d4773c7e63aaaa2b05acdf6ded621165981))
+* enhance SQLite export functionality with improved timeout and journal mode, update observation timestamp handling, and add end-to-end tests for event processing ([0fd121f](https://github.com/AtaCanYmc/forex-pytory/commit/0fd121f07b6e2d5f5eea2b80825230b006648f26))
+* enhance webhook validation with disallowed IP checks, improve HTTP retry delay bounds, and add SQLite schema migration for legacy support ([ba13de2](https://github.com/AtaCanYmc/forex-pytory/commit/ba13de2e4393232963027e7ce07768daf5a9ff2e))
+* implement resumable backfill engine with SQLite support, add event key enhancements, and include tests for backfill functionality ([cb7e26c](https://github.com/AtaCanYmc/forex-pytory/commit/cb7e26c0759e1e04b10f8b5d68601fccfac8fc63))
+* implement TTL caching for economic events, add export functionality for CSV, Parquet, and SQLite, and introduce polling mode with webhook alerts ([df6bb68](https://github.com/AtaCanYmc/forex-pytory/commit/df6bb68bf22f852ecbe93eb01fdd87c195ed1696))
+* update roadmap with completed tasks and outline future milestones ([e1b3197](https://github.com/AtaCanYmc/forex-pytory/commit/e1b319776bd334d6e3e3b55e63e694158c659fbe))
+
+
+### Bug Fixes
+
+* validate sqlite table name and satisfy bandit B608 ([097429b](https://github.com/AtaCanYmc/forex-pytory/commit/097429b1054f46ef5d00ee5e1aeea603d72f31d0))
+
+
+### Documentation
+
+* document v0.5.0 SDK caching, export adapters, and daemon polling ([577f509](https://github.com/AtaCanYmc/forex-pytory/commit/577f5093e4cc4c94642db61fefd63793127d1369))
+* redraw diagrams with diagram-design ([8717e98](https://github.com/AtaCanYmc/forex-pytory/commit/8717e98bac887be5cb037e1690d234ac8e816c99))
+
 ## [0.2.0](https://github.com/AtaCanYmc/forex-pytory/compare/v0.1.2...v0.2.0) (2026-11-18)
 
 
