@@ -1,6 +1,11 @@
 name: Release / CD
 
 on:
+  workflow_call:
+    inputs:
+      tag_name:
+        required: false
+        type: string
   release:
     types: [published]
   push:
