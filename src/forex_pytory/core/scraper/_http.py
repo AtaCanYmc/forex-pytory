@@ -1,12 +1,32 @@
 import logging
+import random
+import time
 from urllib.parse import urlparse
 import cloudscraper
 
 logger = logging.getLogger(__name__)
 
+_RETRYABLE_STATUS_CODES = {429, 500, 502, 503, 504}
 
-def get_page_html(url, timeout=10):
-    """Fetch page HTML using cloudscraper and return the source text.
+
+def _retry_delay(attempt: int, backoff_factor: float, retry_after: str | None) -> float:
+    if retry_after:
+        try:
+            return max(0.0, float(retry_after))
+        except ValueError:
+            pass
+    base = backoff_factor * (2**attempt)
+    jitter = random.uniform(0, base * 0.25)  # nosec B311
+    return base + jitter
+
+
+def get_page_html(
+    url,
+    timeout=10,
+    max_retries: int = 3,
+    backoff_factor: float = 0.5,
+):
+    """Fetch page HTML using cloudscraper with bounded retry, backoff, and jitter.
 
     Raises RuntimeError on network errors (keeps behaviour of previous scrapers).
     """
@@ -17,11 +37,35 @@ def get_page_html(url, timeout=10):
         )
 
     scraper = cloudscraper.create_scraper()
-    try:
-        resp = scraper.get(url, timeout=timeout)
-        resp.raise_for_status()
-    except Exception as e:
-        logger.exception("Failed to fetch page HTML")
-        raise RuntimeError(f"Failed to get URL {url}: {e}")
+    last_exc: Exception | None = None
 
-    return resp.text
+    for attempt in range(max_retries + 1):
+        try:
+            resp = scraper.get(url, timeout=timeout)
+            status = getattr(resp, "status_code", 200)
+            if status in _RETRYABLE_STATUS_CODES and attempt < max_retries:
+                headers = getattr(resp, "headers", {}) or {}
+                delay = _retry_delay(
+                    attempt, backoff_factor, headers.get("Retry-After")
+                )
+                time.sleep(delay)
+                continue
+            resp.raise_for_status()
+            return resp.text
+        except Exception as e:
+            last_exc = e
+            resp_obj = getattr(e, "response", None)
+            status_code = getattr(resp_obj, "status_code", None)
+            # Do not retry permanent 4xx client errors (except 429)
+            if (
+                status_code is not None
+                and 400 <= status_code < 500
+                and status_code != 429
+            ):
+                break
+            if attempt < max_retries:
+                time.sleep(_retry_delay(attempt, backoff_factor, None))
+                continue
+
+    logger.exception("Failed to fetch page HTML")
+    raise RuntimeError(f"Failed to get URL {url}: {last_exc}")

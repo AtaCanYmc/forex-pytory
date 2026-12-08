@@ -1,4 +1,7 @@
+import ipaddress
 import json
+import time
+import urllib.error
 import urllib.request
 from typing import Any, Dict, List, Optional
 from urllib.parse import urlparse
@@ -46,19 +49,37 @@ def format_webhook_payload(
     )
 
 
+def _validate_webhook_url(url: str, allow_private: bool = False) -> None:
+    parsed = urlparse(url)
+    if parsed.scheme not in ("http", "https"):
+        raise ValueError(
+            f"Invalid webhook URL scheme: {parsed.scheme!r}. Only HTTP and HTTPS are allowed."
+        )
+    if not allow_private and parsed.hostname:
+        host = parsed.hostname.lower()
+        if host in ("localhost", "127.0.0.1", "::1"):
+            raise ValueError(f"Blocked private/loopback webhook host: {host!r}")
+        try:
+            ip = ipaddress.ip_address(host)
+            if ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved:
+                raise ValueError(f"Blocked private/internal webhook IP: {host!r}")
+        except ValueError as exc:
+            if "Blocked private" in str(exc):
+                raise
+
+
 def dispatch_webhook(
     url: str,
     events: List[EconomicEvent],
     provider: str = "generic",
     chat_id: Optional[str] = None,
     timeout: int = 10,
+    max_retries: int = 2,
+    backoff_factor: float = 0.5,
+    allow_private: bool = False,
 ) -> int:
-    """Send economic events to an external webhook endpoint and return HTTP status."""
-    parsed = urlparse(url)
-    if parsed.scheme not in ("http", "https"):
-        raise ValueError(
-            f"Invalid webhook URL scheme: {parsed.scheme!r}. Only HTTP and HTTPS are allowed."
-        )
+    """Send economic events to an external webhook endpoint with SSRF protection and retry."""
+    _validate_webhook_url(url, allow_private=allow_private)
 
     payload = format_webhook_payload(events, provider=provider, chat_id=chat_id)
     data = json.dumps(payload).encode("utf-8")
@@ -68,5 +89,19 @@ def dispatch_webhook(
         headers={"Content-Type": "application/json", "User-Agent": "forex-pytory"},
         method="POST",
     )
-    with urllib.request.urlopen(req, timeout=timeout) as resp:  # nosec B310
-        return int(resp.status)
+    last_exc: Optional[Exception] = None
+    for attempt in range(max_retries + 1):
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as resp:  # nosec B310
+                return int(resp.status)
+        except urllib.error.HTTPError as exc:
+            last_exc = exc
+            if exc.code not in (429, 500, 502, 503, 504) or attempt >= max_retries:
+                raise
+        except urllib.error.URLError as exc:
+            last_exc = exc
+            if attempt >= max_retries:
+                raise
+        time.sleep(backoff_factor * (2**attempt))
+
+    raise RuntimeError(f"Webhook delivery failed: {last_exc}")

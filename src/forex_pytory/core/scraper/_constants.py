@@ -19,3 +19,15 @@ BASE_MONTH_NUMBERS = {v: k for k, v in BASE_MONTH_NAMES.items()}
 
 # default timezone/hour shift used by some scrapers; keep 0 by default but allow overrides
 DEFAULT_HOUR_OFFSET = 0
+
+# Centralized source timezone registry (Fair Economy portals default to US Eastern Time)
+SOURCE_TIMEZONES = {
+    "forex": "America/New_York",
+    "forex_factory": "America/New_York",
+    "crypto": "America/New_York",
+    "crypto_craft": "America/New_York",
+    "energy": "America/New_York",
+    "energy_exch": "America/New_York",
+    "metals": "America/New_York",
+    "metals_mine": "America/New_York",
+}

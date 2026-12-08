@@ -13,7 +13,10 @@ logger = logging.getLogger(__name__)
 # Read class selectors from environment (allows overriding via .env). Defaults kept as before.
 TIME_CLASS = os.getenv("PYTORY_TIME_CLASS", "calendar__time")
 CURRENCY_CLASS = os.getenv("PYTORY_CURRENCY_CLASS", "calendar__currency")
-PREV_CLASS = os.getenv("PYTORY_PREVIOUS_CLASS_CLASS", "calendar__previous")
+PREV_CLASS = os.getenv(
+    "PYTORY_PREVIOUS_CLASS",
+    os.getenv("PYTORY_PREVIOUS_CLASS_CLASS", "calendar__previous"),
+)
 ACTUAL_CLASS = os.getenv("PYTORY_ACTUAL_CLASS", "calendar__actual")
 FORECAST_CLASS = os.getenv("PYTORY_FORECAST_CLASS", "calendar__forecast")
 IMPACT_CLASS = os.getenv("PYTORY_IMPACT_CLASS", "calendar__impact")

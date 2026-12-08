@@ -1,6 +1,8 @@
 import csv
+import hashlib
 import re
 import sqlite3
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import List, Optional
 
@@ -20,17 +22,24 @@ _COLUMNS = [
 ]
 
 
+def _compute_event_key(row: dict) -> str:
+    if row.get("ID"):
+        return str(row["ID"])
+    raw = f"{row.get('Time', '')}|{row.get('Currency', '')}|{row.get('Event', '')}"
+    return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:24]
+
+
 def export_events(
     events: List[EconomicEvent],
     path: str | Path,
     fmt: Optional[str] = None,
     table_name: str = "economic_events",
 ) -> Path:
-    """Export EconomicEvent records to CSV, Parquet, or SQLite."""
+    """Export EconomicEvent records to CSV, Parquet, or idempotent SQLite."""
     out_path = Path(path)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     target_fmt = (fmt or out_path.suffix.lstrip(".")).strip().lower()
-    rows = [e.model_dump(by_alias=True) for e in events]
+    rows = [{col: getattr(e, col.lower()) for col in _COLUMNS} for e in events]
 
     if target_fmt == "csv":
         with out_path.open("w", newline="", encoding="utf-8") as fh:
@@ -42,9 +51,11 @@ def export_events(
     if target_fmt == "sqlite":
         if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", table_name):
             raise ValueError(f"Invalid SQLite table name: {table_name!r}")
+        now_iso = datetime.now(timezone.utc).isoformat()
         with sqlite3.connect(out_path) as conn:
             conn.execute(f"""
                 CREATE TABLE IF NOT EXISTS {table_name} (
+                    event_key TEXT PRIMARY KEY,
                     id TEXT,
                     time TEXT,
                     currency TEXT,
@@ -52,22 +63,83 @@ def export_events(
                     forecast TEXT,
                     actual TEXT,
                     previous TEXT,
-                    impact TEXT
+                    impact TEXT,
+                    updated_at TEXT
                 )
                 """)  # nosec B608
-            conn.executemany(
-                f"""
-                INSERT INTO {table_name}
-                (id, time, currency, event, forecast, actual, previous, impact)
-                VALUES (:ID, :Time, :Currency, :Event, :Forecast, :Actual, :Previous, :Impact)
-                """,  # nosec B608
-                rows,
-            )
+            conn.execute("""
+                CREATE TABLE IF NOT EXISTS event_snapshots (
+                    snapshot_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    event_key TEXT NOT NULL,
+                    fetched_at TEXT NOT NULL,
+                    forecast TEXT,
+                    actual TEXT,
+                    previous TEXT,
+                    impact TEXT
+                )
+                """)
+            for row in rows:
+                ek = _compute_event_key(row)
+                conn.execute(
+                    f"""
+                    INSERT INTO {table_name}
+                    (event_key, id, time, currency, event, forecast, actual, previous, impact, updated_at)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    ON CONFLICT(event_key) DO UPDATE SET
+                        time = excluded.time,
+                        forecast = excluded.forecast,
+                        actual = excluded.actual,
+                        previous = excluded.previous,
+                        impact = excluded.impact,
+                        updated_at = excluded.updated_at
+                    """,  # nosec B608
+                    (
+                        ek,
+                        row.get("ID"),
+                        row.get("Time"),
+                        row.get("Currency"),
+                        row.get("Event"),
+                        row.get("Forecast"),
+                        row.get("Actual"),
+                        row.get("Previous"),
+                        row.get("Impact"),
+                        now_iso,
+                    ),
+                )
+                last = conn.execute(
+                    """
+                    SELECT forecast, actual, previous, impact
+                    FROM event_snapshots
+                    WHERE event_key = ?
+                    ORDER BY snapshot_id DESC LIMIT 1
+                    """,
+                    (ek,),
+                ).fetchone()
+                current_vals = (
+                    row.get("Forecast"),
+                    row.get("Actual"),
+                    row.get("Previous"),
+                    row.get("Impact"),
+                )
+                if last != current_vals:
+                    conn.execute(
+                        """
+                        INSERT INTO event_snapshots
+                        (event_key, fetched_at, forecast, actual, previous, impact)
+                        VALUES (?, ?, ?, ?, ?, ?)
+                        """,
+                        (ek, now_iso, *current_vals),
+                    )
         return out_path
 
     if target_fmt == "parquet":
         df = pd.DataFrame(rows, columns=_COLUMNS)
-        df.to_parquet(out_path, index=False)
+        try:
+            df.to_parquet(out_path, index=False)
+        except ImportError as exc:
+            raise RuntimeError(
+                'Parquet export requires pyarrow. Install with: pip install "forex-pytory[parquet]"'
+            ) from exc
         return out_path
 
     raise ValueError(

@@ -89,6 +89,7 @@ from pathlib import Path
 from forex_pytory.core.scraper import AsyncCalendarClient
 
 client = AsyncCalendarClient(cache_ttl=300, cache_dir=Path(".cache/forex"))
+# Inspect cache metrics: client._cache.stats() -> {"hits": ..., "misses": ..., "evictions": ..., "expired": ..., "size": ...}
 ```
 
 ---

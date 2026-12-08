@@ -87,7 +87,13 @@ brew install forex-pytory
 Install the latest release directly from PyPI:
 
 ```bash
+# Base installation
 pip install forex-pytory
+
+# Optional extras
+pip install "forex-pytory[parquet]"
+pip install "forex-pytory[mcp]"
+pip install "forex-pytory[dev]"
 ```
 
 To include development or documentation tooling:
