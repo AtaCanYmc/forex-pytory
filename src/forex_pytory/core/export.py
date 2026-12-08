@@ -24,9 +24,10 @@ _COLUMNS = [
 
 
 def _compute_event_key(row: dict) -> str:
+    prefix = f"{row['Source']}|" if row.get("Source") else ""
     if row.get("ID"):
-        return str(row["ID"])
-    raw = f"{row.get('Time', '')}|{row.get('Currency', '')}|{row.get('Event', '')}"
+        return f"{prefix}{row['ID']}"
+    raw = f"{prefix}{row.get('Time', '')}|{row.get('Currency', '')}|{row.get('Event', '')}"
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:24]
 
 
