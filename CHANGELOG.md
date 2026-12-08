@@ -1,5 +1,10 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+- Moved `mcp` from mandatory base dependencies to `[project.optional-dependencies].mcp` (`pip install "forex-pytory[mcp]"`).
+
 ## [0.2.0](https://github.com/AtaCanYmc/forex-pytory/compare/v0.1.2...v0.2.0) (2026-11-18)
 
 

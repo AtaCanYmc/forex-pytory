@@ -192,7 +192,7 @@ def export_events(
                         (event_key, fetched_at, time, event, forecast, actual, previous, impact)
                         VALUES (?, ?, ?, ?, ?, ?, ?, ?)
                         """,
-                        (ek, now_iso, *current_vals),
+                        (ek, obs_iso, *current_vals),
                     )
         return out_path
 
