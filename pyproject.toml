@@ -34,7 +34,7 @@ Wiki = "https://github.com/AtaCanYmc/forex-pytory/wiki"
 
 [project.optional-dependencies]
 parquet = ["pyarrow>=14.0.0"]
-mcp = ["mcp>=0.1.0,<2.0.0"]
+mcp = ["mcp>=0.1.0,<3.0.0"]
 dev = [
     "pytest>=7.0",
     "pytest-cov>=4.0",
