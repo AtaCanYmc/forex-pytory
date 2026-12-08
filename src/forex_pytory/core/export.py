@@ -182,10 +182,10 @@ def export_events(
                     """
                     SELECT source, currency, time, event, forecast, actual, previous, impact
                     FROM event_snapshots
-                    WHERE event_key = ?
+                    WHERE event_key = ? AND fetched_at <= ?
                     ORDER BY fetched_at DESC, snapshot_id DESC LIMIT 1
                     """,
-                    (ek,),
+                    (ek, obs_iso),
                 ).fetchone()
                 current_vals = (
                     ev_obj.source,

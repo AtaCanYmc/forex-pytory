@@ -10,7 +10,7 @@ from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, Iterator, List, Optional
 
-from forex_pytory.core.export import export_events
+from forex_pytory.core.export import _compute_event_key, export_events
 from forex_pytory.core.indicators import IndicatorRegistry
 from forex_pytory.core.models import EconomicEvent
 from forex_pytory.core.scraper import (
@@ -59,7 +59,15 @@ def _normalize_record(
         ev.actual, ev.forecast, higher_is_better=higher_is_better
     )
     return {
-        "event_key": f"{source}|{ev.id}" if ev.id else None,
+        "event_key": _compute_event_key(
+            {
+                "ID": ev.id,
+                "Time": ev.time,
+                "Currency": ev.currency,
+                "Event": ev.event,
+            },
+            source=source,
+        ),
         "provider": source,
         "currency": ev.currency,
         "event": ev.event,
