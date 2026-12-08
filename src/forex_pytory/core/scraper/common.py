@@ -53,7 +53,9 @@ def filter_events(
     keywords: Optional[Iterable[str]] = None,
 ) -> List[EconomicEvent]:
     """Filter EconomicEvent records by currency, impact level, and event keywords."""
-    curr_set = {c.strip().upper() for c in currencies if c.strip()} if currencies else None
+    curr_set = (
+        {c.strip().upper() for c in currencies if c.strip()} if currencies else None
+    )
     imp_set = {i.strip().lower() for i in impacts if i.strip()} if impacts else None
     kw_list = [k.strip().lower() for k in keywords if k.strip()] if keywords else None
 

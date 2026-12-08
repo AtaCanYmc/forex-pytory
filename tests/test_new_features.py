@@ -88,9 +88,7 @@ def test_async_calendar_client_single_and_range():
                 "forex_pytory.core.scraper.forex_factory_scraper.get_records",
                 return_value=[sample_event],
             ) as mock_get,
-            patch(
-                "forex_pytory.core.scraper.async_client.asyncio.sleep"
-            ) as mock_sleep,
+            patch("forex_pytory.core.scraper.async_client.asyncio.sleep") as mock_sleep,
         ):
             single = await client.get_records(
                 source="forex", target_date=date(2025, 1, 6), timezone="UTC"

@@ -27,8 +27,9 @@ def format_webhook_payload(
     if prov == "generic":
         return [e.model_dump(by_alias=True) for e in events]
 
-    summary = f"Economic Calendar Alert ({len(events)} events):\n" + _format_event_lines(
-        events
+    summary = (
+        f"Economic Calendar Alert ({len(events)} events):\n"
+        + _format_event_lines(events)
     )
     if prov == "slack":
         return {"text": summary}

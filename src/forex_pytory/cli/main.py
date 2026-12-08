@@ -190,9 +190,7 @@ def main():
             )
             return
 
-        table = Table(
-            title=f"Economic Events ({args.source.title()}) - {date_label}"
-        )
+        table = Table(title=f"Economic Events ({args.source.title()}) - {date_label}")
         table.add_column("ID", style="dim", no_wrap=True)
         table.add_column("Time", style="cyan", no_wrap=True)
         table.add_column("Currency", style="magenta", no_wrap=True)
