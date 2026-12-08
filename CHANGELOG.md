@@ -1,5 +1,29 @@
 # Changelog
 
+## [0.5.0](https://github.com/AtaCanYmc/forex-pytory/compare/v0.4.0...v0.5.0) (2026-12-08)
+
+
+### Features
+
+* add demonstration dataset generation with checksum validation and enhanced manifest handling ([c431250](https://github.com/AtaCanYmc/forex-pytory/commit/c43125049be9cfd4b3510496eb1190f7fc699712))
+* add license information and project URLs to pyproject.toml ([a6eb0a7](https://github.com/AtaCanYmc/forex-pytory/commit/a6eb0a7b8783194f91a4fba801e09106e78b761c))
+* add terminal demonstrations for CLI and economic intelligence, including scripts and output media ([ff669ed](https://github.com/AtaCanYmc/forex-pytory/commit/ff669ed5010efeda48d8c31d12cd0e99133d30b9))
+* enhance demonstration scripts and tapes for CLI and economic intelligence, adding structured outputs and improved visuals ([318a98a](https://github.com/AtaCanYmc/forex-pytory/commit/318a98ab70e6187fdf185aae49d57d30ba775651))
+* enhance event key computation and add tests for late observation handling ([84c340f](https://github.com/AtaCanYmc/forex-pytory/commit/84c340f4393043625fc4591f436df2abfcbd25d7))
+* enhance release workflow with artifact validation, checksum generation, and improved permissions ([8d9b7a6](https://github.com/AtaCanYmc/forex-pytory/commit/8d9b7a6da83fa490480c9c0d33ac1ea5ad3c05cf))
+* enhance release workflow with optional tag name input and conditional publishing ([aa99bad](https://github.com/AtaCanYmc/forex-pytory/commit/aa99badd18fa7243c50fe5500be4ec4c4bd65c6f))
+* enhance release workflow with tag validation, version checks, and PyPI existence verification ([d2b3b34](https://github.com/AtaCanYmc/forex-pytory/commit/d2b3b3474790f0eac7a77ca6653bdc1ffab209cb))
+* update dataset collection workflow with validation, improved artifact handling, and enhanced locking mechanism ([33495ac](https://github.com/AtaCanYmc/forex-pytory/commit/33495acc15175a6bf2fdfee038b53e44f4355270))
+* update README badges for documentation and Python version compatibility ([464f0c4](https://github.com/AtaCanYmc/forex-pytory/commit/464f0c4b6a2695b7349d6ebc6925c955c4dcaff8))
+* update release workflow to require tag name input and add validation for release tags ([dd4d848](https://github.com/AtaCanYmc/forex-pytory/commit/dd4d848b58651274087e2ce1dc95a200005fc9a0))
+
+
+### Bug Fixes
+
+* refactor AsyncCalendarClient usage in check_async_client and update release-please permissions ([ecd8a28](https://github.com/AtaCanYmc/forex-pytory/commit/ecd8a2893565ca4f92f200b770a1b0048adfef72))
+* update import path for AsyncCalendarClient to reflect new module structure ([b66482d](https://github.com/AtaCanYmc/forex-pytory/commit/b66482d65f8d2b3e2912cd24702d26f7172ac96e))
+* update README.md with absolute URLs for images and documentation links ([9505df4](https://github.com/AtaCanYmc/forex-pytory/commit/9505df466691f5a045c46a512457fac7888dd187))
+
 ## [0.4.0](https://github.com/AtaCanYmc/forex-pytory/compare/v0.3.0...v0.4.0) (2026-12-08)
 
 
