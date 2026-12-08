@@ -7,7 +7,7 @@ from rich.console import Console
 from rich.panel import Panel
 from rich.syntax import Syntax
 
-from forex_pytory.core.async_client import AsyncCalendarClient
+from forex_pytory.core.scraper.async_client import AsyncCalendarClient
 from forex_pytory.core.export import export_events
 from forex_pytory.core.models import EconomicEvent
 
@@ -23,7 +23,7 @@ console.print(
 time.sleep(2.2)
 
 sdk_snippet = """from forex_pytory.core.models import EconomicEvent
-from forex_pytory.core.async_client import AsyncCalendarClient
+from forex_pytory.core.scraper.async_client import AsyncCalendarClient
 from forex_pytory.core.export import export_events"""
 console.print("[bold #10B981]1. Python SDK Imports:[/bold #10B981]")
 console.print(Syntax(sdk_snippet, "python", theme="monokai", background_color="#080A0C"))
@@ -44,8 +44,8 @@ time.sleep(2.5)
 
 
 async def check_async_client() -> str:
-    async with AsyncCalendarClient(timeout=10.0) as client:
-        return f"AsyncCalendarClient(timeout={client.timeout})"
+    async with AsyncCalendarClient() as client:
+        return f"{client.__class__.__name__}(ready)"
 
 
 client_repr = asyncio.run(check_async_client())
