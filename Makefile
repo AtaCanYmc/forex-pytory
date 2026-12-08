@@ -2,7 +2,7 @@
 PYTHON ?= python3
 PIP ?= $(PYTHON) -m pip
 
-.PHONY: help install install-dev lint format format-check typecheck test check security build docs-serve docs-build clean
+.PHONY: help install install-dev lint format format-check typecheck test test-cov check security pre-commit build docs-serve docs-build clean
 
 help: ## Display this help message
 	@echo "Usage: make [target]"
@@ -25,7 +25,7 @@ format-check: ## Verify Black formatting
 typecheck: ## Run mypy
 	$(PYTHON) -m mypy src/ tests/
 
-check: lint format-check typecheck test ## Run all CI checks
+check: lint format-check typecheck test security ## Run all CI checks
 
 format: ## Format codebase with Black
 	$(PYTHON) -m black src/ tests/
@@ -36,6 +36,12 @@ test: ## Run unit tests with pytest
 	else \
 		echo "No tests directory found. Run tests after adding tests."; \
 	fi
+
+test-cov: ## Run unit tests with missing-line coverage report
+	$(PYTHON) -m pytest tests/ --cov=forex_pytory --cov-report=term-missing
+
+pre-commit: ## Run pre-commit hooks on all files
+	pre-commit run --all-files
 
 build: ## Build sdist and wheel
 	$(PYTHON) -m build
