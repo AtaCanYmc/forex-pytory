@@ -44,8 +44,8 @@ time.sleep(2.5)
 
 
 async def check_async_client() -> str:
-    async with AsyncCalendarClient() as client:
-        return f"{client.__class__.__name__}(ready)"
+    client = AsyncCalendarClient()
+    return f"{client.__class__.__name__}(ready)"
 
 
 client_repr = asyncio.run(check_async_client())
