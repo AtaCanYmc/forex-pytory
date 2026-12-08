@@ -5,7 +5,10 @@ from typing import Literal, Optional
 from pydantic import BaseModel
 
 _MISSING_TOKENS = {"", "n/a", "na", "--", "-", "tbd", "tba"}
-_RANGE_RE = re.compile(r"^[-+]?\d+(?:\.\d+)?\s*[-–]\s*[-+]?\d+(?:\.\d+)?")
+_RANGE_RE = re.compile(
+    r"^[-+]?\d+(?:\.\d+)?\s*(?:[-–]|\bto\b)\s*[-+]?\d+(?:\.\d+)?",
+    re.IGNORECASE,
+)
 _VALUE_RE = re.compile(
     r"^(?P<curr>[$€£¥])?\s*(?P<num>[-+]?\d+(?:,\d{3})*(?:\.\d+)?)\s*(?P<suffix>[KMBkmb%])?$"
 )
@@ -35,7 +38,7 @@ def parse_economic_value(raw: Optional[str]) -> EconomicValue:
     """Parse a raw financial string into a Decimal-backed EconomicValue without guessing units."""
     if raw is None:
         return EconomicValue(raw=None, status="missing")
-    cleaned = raw.strip()
+    cleaned = raw.strip().replace("\u2212", "-")
     if cleaned.lower() in _MISSING_TOKENS:
         return EconomicValue(raw=raw, status="missing")
     if _RANGE_RE.match(cleaned):

@@ -55,7 +55,8 @@ def export_events(
         if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", table_name):
             raise ValueError(f"Invalid SQLite table name: {table_name!r}")
         now_iso = datetime.now(timezone.utc).isoformat()
-        with contextlib.closing(sqlite3.connect(out_path)) as conn, conn:
+        with contextlib.closing(sqlite3.connect(out_path, timeout=30.0)) as conn, conn:
+            conn.execute("PRAGMA journal_mode=WAL")
             conn.execute(f"""
                 CREATE TABLE IF NOT EXISTS {table_name} (
                     event_key TEXT PRIMARY KEY,
@@ -132,6 +133,11 @@ def export_events(
                 conn.execute("ALTER TABLE event_snapshots ADD COLUMN event TEXT")
             for ev_obj, row in zip(events, rows):
                 ek = _compute_event_key(row, source=ev_obj.source)
+                obs_iso = (
+                    ev_obj.fetched_at.isoformat()
+                    if ev_obj.fetched_at is not None
+                    else now_iso
+                )
                 conn.execute(
                     f"""
                     INSERT INTO {table_name}
@@ -146,6 +152,8 @@ def export_events(
                         previous = excluded.previous,
                         impact = excluded.impact,
                         updated_at = excluded.updated_at
+                    WHERE {table_name}.updated_at IS NULL
+                       OR excluded.updated_at >= {table_name}.updated_at
                     """,  # nosec B608
                     (
                         ek,
@@ -157,7 +165,7 @@ def export_events(
                         row.get("Actual"),
                         row.get("Previous"),
                         row.get("Impact"),
-                        now_iso,
+                        obs_iso,
                     ),
                 )
                 last = conn.execute(
