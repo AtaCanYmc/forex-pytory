@@ -40,3 +40,15 @@ This roadmap documents completed milestones and upcoming technical priorities fo
 - [x] **TTL Response Caching**: In-memory/disk cache layer to reduce redundant portal requests and improve latency for repeated queries.
 - [x] **Export & Storage Adapters**: Built-in CSV, Parquet, and SQLite export helpers for quantitative backtesting pipelines.
 - [x] **Scheduled Daemon & Diff Alerts**: Background polling mode that detects newly released `Actual` values or revised `Previous` figures and triggers webhook alerts.
+
+### v0.6.0 — Quantitative & AI Intelligence (Target: Q1 2028)
+
+- [ ] **Surprise Index & Volatility Scoring**: Compute normalized surprise ratios (`(Actual - Forecast) / |Forecast|`) and historical currency-pair volatility impact tags.
+- [ ] **HTTP/SSE Remote MCP Transport**: Add Streamable HTTP / SSE transport to `forex-mcp` for cloud-hosted multi-agent deployments alongside `stdio`.
+- [ ] **Natural-Language Query Tool**: Expose an MCP tool and CLI flag translating queries like `"high impact USD events this week"` into structured filter presets.
+
+### v0.7.0 — Enterprise & Cloud-Native Distribution (Target: Q2 2028)
+
+- [ ] **Multi-Proxy & Rotating User-Agent Pool**: Pluggable proxy rotation and circuit-breaker backoff for high-volume historical backfills.
+- [ ] **Prometheus Metrics & OpenTelemetry**: Optional `/metrics` endpoint and structured traces for daemon polling latency, cache hit rate, and scrape errors.
+- [ ] **Docker & Helm Chart**: Official distroless container image and Kubernetes CronJob/Deployment manifests for scheduled calendar ingestion.

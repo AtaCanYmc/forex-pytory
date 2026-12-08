@@ -1,4 +1,5 @@
 import csv
+import re
 import sqlite3
 from pathlib import Path
 from typing import List, Optional
@@ -39,6 +40,8 @@ def export_events(
         return out_path
 
     if target_fmt == "sqlite":
+        if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", table_name):
+            raise ValueError(f"Invalid SQLite table name: {table_name!r}")
         with sqlite3.connect(out_path) as conn:
             conn.execute(f"""
                 CREATE TABLE IF NOT EXISTS {table_name} (
@@ -51,13 +54,13 @@ def export_events(
                     previous TEXT,
                     impact TEXT
                 )
-                """)
+                """)  # nosec B608
             conn.executemany(
                 f"""
                 INSERT INTO {table_name}
                 (id, time, currency, event, forecast, actual, previous, impact)
                 VALUES (:ID, :Time, :Currency, :Event, :Forecast, :Actual, :Previous, :Impact)
-                """,
+                """,  # nosec B608
                 rows,
             )
         return out_path
