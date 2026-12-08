@@ -12,15 +12,19 @@ on:
 
 permissions:
   contents: read
+  pages: write
+  id-token: write
 
 concurrency:
-  group: "collect-data"
-  cancel-in-progress: true
+  group: "pages"
+  cancel-in-progress: false
 
 jobs:
   collect:
-    name: Generate Static Dataset
+    name: Collect & Publish Dataset
     runs-on: ubuntu-latest
+    outputs:
+      published: ${{ steps.gen.outputs.published }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -34,12 +38,42 @@ jobs:
       - name: Install package
         run: pip install -e .
 
+      - name: Restore SQLite history cache
+        uses: actions/cache@v4
+        with:
+          path: .cache/history.sqlite
+          key: forex-pytory-sqlite-v1-${{ github.run_id }}
+          restore-keys: |
+            forex-pytory-sqlite-v1-
+
       - name: Generate dataset
+        id: gen
         env:
           PYTORY_ENABLED_PROVIDERS: ${{ github.event.inputs.providers || '' }}
         run: |
           if [ -n "$PYTORY_ENABLED_PROVIDERS" ]; then
-            python scripts/generate_web_data.py --providers "$PYTORY_ENABLED_PROVIDERS" --output-dir site/data
+            python scripts/generate_web_data.py --providers "$PYTORY_ENABLED_PROVIDERS" --output-dir site/data --db-path .cache/history.sqlite
+            echo "published=true" >> "$GITHUB_OUTPUT"
           else
             echo "No providers enabled; skipping live collection (redistribution disabled by default)."
+            echo "published=false" >> "$GITHUB_OUTPUT"
           fi
+
+      - name: Upload Pages Artifact
+        if: steps.gen.outputs.published == 'true'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: site/
+
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: collect
+    if: needs.collect.outputs.published == 'true'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5

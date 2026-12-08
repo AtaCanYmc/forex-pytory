@@ -1,11 +1,14 @@
 import argparse
+import contextlib
 import json
 import os
 import tempfile
+import uuid
 from datetime import date, datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, Iterator, List, Optional
 
+from forex_pytory.core.export import export_events
 from forex_pytory.core.indicators import IndicatorRegistry
 from forex_pytory.core.models import EconomicEvent
 from forex_pytory.core.scraper import (
@@ -70,11 +73,42 @@ def _normalize_record(
     }
 
 
+@contextlib.contextmanager
+def _process_lock(lock_path: Optional[Path]) -> Iterator[None]:
+    if lock_path is None:
+        yield
+        return
+    lock_path.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        fd = os.open(lock_path, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+    except FileExistsError as exc:
+        raise RuntimeError(f"Collector lock already held: {lock_path}") from exc
+    try:
+        os.write(fd, str(os.getpid()).encode("ascii"))
+        os.close(fd)
+        yield
+    finally:
+        lock_path.unlink(missing_ok=True)
+
+
+def _prune_old_generations(calendar_dir: Path, keep: int) -> None:
+    files = sorted(
+        calendar_dir.glob("events-*.json"),
+        key=lambda p: p.stat().st_mtime,
+        reverse=True,
+    )
+    for old in files[keep:]:
+        old.unlink(missing_ok=True)
+
+
 def generate_dataset(
     output_dir: Path,
     providers: List[str],
     target_date: Optional[date] = None,
     demo: bool = False,
+    db_path: Optional[Path] = None,
+    keep_generations: int = 5,
+    lock_file: Optional[Path] = None,
 ) -> Dict[str, Any]:
     """Generate versioned static JSON datasets with last-known-good preservation."""
     now_iso = datetime.now(timezone.utc).isoformat()
@@ -124,60 +158,71 @@ def generate_dataset(
                 )
                 fetched = scraper.get_records(url, timezone="UTC")
                 for ev in fetched:
+                    if ev.source is None:
+                        ev.source = prov
                     records.append(_normalize_record(ev, prov, registry, now_iso))
+                if db_path and fetched:
+                    export_events(fetched, db_path, fmt="sqlite")
                 provider_status[prov] = "ok"
             except Exception as exc:
                 provider_status[prov] = f"error: {type(exc).__name__}"
 
-    all_failed = bool(providers) and all(
-        s.startswith("error:") for s in provider_status.values()
-    )
-    if all_failed and calendar_path.exists():
-        # Preserve last-known-good dataset
-        existing_manifest = (
-            json.loads(manifest_path.read_text(encoding="utf-8"))
-            if manifest_path.exists()
-            else {}
+    with _process_lock(lock_file):
+        all_failed = bool(providers) and all(
+            s.startswith("error:") for s in provider_status.values()
         )
+        if all_failed and manifest_path.exists():
+            existing_manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            manifest = {
+                "schema_version": SCHEMA_VERSION,
+                "generation_id": existing_manifest.get("generation_id"),
+                "generated_at": now_iso,
+                "last_successful_collection": existing_manifest.get(
+                    "last_successful_collection"
+                ),
+                "dataset_type": existing_manifest.get("dataset_type", "published"),
+                "provider_status": provider_status,
+                "record_count": existing_manifest.get("record_count", 0),
+                "stale": True,
+                "dataset_path": existing_manifest.get(
+                    "dataset_path", "calendar/latest.json"
+                ),
+            }
+            _atomic_write_json(manifest_path, manifest)
+            return manifest
+
+        gen_id = uuid.uuid4().hex[:12]
+        gen_rel_path = f"calendar/events-{gen_id}.json"
+        _atomic_write_json(output_dir / gen_rel_path, {"records": records})
+        _atomic_write_json(calendar_path, {"records": records})
+        _prune_old_generations(output_dir / "calendar", keep=keep_generations)
         manifest = {
             "schema_version": SCHEMA_VERSION,
+            "generation_id": gen_id,
             "generated_at": now_iso,
-            "last_successful_collection": existing_manifest.get(
-                "last_successful_collection"
-            ),
-            "dataset_type": existing_manifest.get("dataset_type", "published"),
+            "last_successful_collection": now_iso,
+            "dataset_type": "demonstration" if demo else "published",
             "provider_status": provider_status,
-            "record_count": existing_manifest.get("record_count", 0),
-            "stale": True,
-            "dataset_path": "calendar/latest.json",
+            "record_count": len(records),
+            "stale": False,
+            "dataset_path": gen_rel_path,
         }
         _atomic_write_json(manifest_path, manifest)
         return manifest
-
-    _atomic_write_json(calendar_path, {"records": records})
-    manifest = {
-        "schema_version": SCHEMA_VERSION,
-        "generated_at": now_iso,
-        "last_successful_collection": now_iso,
-        "dataset_type": "demonstration" if demo else "published",
-        "provider_status": provider_status,
-        "record_count": len(records),
-        "stale": False,
-        "dataset_path": "calendar/latest.json",
-    }
-    _atomic_write_json(manifest_path, manifest)
-    return manifest
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Generate static web datasets.")
     parser.add_argument("--output-dir", type=Path, default=Path("site/data"))
+    parser.add_argument("--db-path", type=Path, default=None)
     parser.add_argument("--providers", type=str, default="")
     parser.add_argument("--demo", action="store_true")
     args = parser.parse_args()
 
     provs = [p.strip() for p in args.providers.split(",") if p.strip()]
-    manifest = generate_dataset(args.output_dir, providers=provs, demo=args.demo)
+    manifest = generate_dataset(
+        args.output_dir, providers=provs, demo=args.demo, db_path=args.db_path
+    )
     print(json.dumps(manifest, indent=2))
 
 

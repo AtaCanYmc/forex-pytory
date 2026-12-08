@@ -4,6 +4,8 @@ from datetime import date
 from pathlib import Path
 from unittest.mock import patch
 
+import pytest
+
 _SPEC = importlib.util.spec_from_file_location(
     "generate_web_data",
     Path(__file__).resolve().parent.parent / "scripts" / "generate_web_data.py",
@@ -62,3 +64,19 @@ def test_generate_dataset_preserves_last_known_good_on_failure(tmp_path):
         (tmp_path / "calendar" / "latest.json").read_text(encoding="utf-8")
     )
     assert len(cal["records"]) == 2
+
+
+def test_generation_ids_retention_and_process_lock(tmp_path):
+    m1 = generate_dataset(tmp_path, providers=[], demo=True, keep_generations=2)
+    m2 = generate_dataset(tmp_path, providers=[], demo=True, keep_generations=2)
+    m3 = generate_dataset(tmp_path, providers=[], demo=True, keep_generations=2)
+
+    assert m1["generation_id"] != m2["generation_id"] != m3["generation_id"]
+    assert m3["dataset_path"].startswith("calendar/events-")
+    assert (tmp_path / m3["dataset_path"]).exists()
+    assert len(list((tmp_path / "calendar").glob("events-*.json"))) == 2
+
+    lock_path = tmp_path / "collector.lock"
+    lock_path.write_text("99999", encoding="utf-8")
+    with pytest.raises(RuntimeError, match="Collector lock already held"):
+        generate_dataset(tmp_path, providers=[], demo=True, lock_file=lock_path)
