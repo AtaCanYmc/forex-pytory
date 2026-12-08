@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.4.0](https://github.com/AtaCanYmc/forex-pytory/compare/v0.3.0...v0.4.0) (2026-12-08)
+
+
+### Features
+
+* add economic data collection workflow and dataset generation script with demo support ([9fcc2f0](https://github.com/AtaCanYmc/forex-pytory/commit/9fcc2f0d978e890737c5e9b63281d3ec8c126df2))
+* enhance backfill and export functionality with improved handling of timestamps, add new columns to event snapshots, and update tests for chronological ordering ([e39591f](https://github.com/AtaCanYmc/forex-pytory/commit/e39591fab445464a09447d041462bff064d1c9c1))
+* enhance dataset generation workflow with SQLite caching, improved artifact handling, and deployment to GitHub Pages ([d0fc870](https://github.com/AtaCanYmc/forex-pytory/commit/d0fc87071e2f341751e78b466cc0adf94a8e1da0))
+* enhance SQLite export functionality with improved timeout and journal mode, update observation timestamp handling, and add end-to-end tests for event processing ([5571a05](https://github.com/AtaCanYmc/forex-pytory/commit/5571a057da4e42df9cad834bc39d599c0a7bf191))
+* refactor event explorer and add lifecycle stages with improved UI for filtering and displaying economic events ([645aaa2](https://github.com/AtaCanYmc/forex-pytory/commit/645aaa2fc54434186674a31e9c937bc8bfa91436))
+* update CI configuration to include pytest and additional dev dependencies, add tests for historical surprise calculations ([5953414](https://github.com/AtaCanYmc/forex-pytory/commit/5953414b1ef6a5bf4892bc2bd7f02eb18cec7386))
+
 ## [0.3.0](https://github.com/AtaCanYmc/forex-pytory/compare/v0.2.0...v0.3.0) (2026-12-08)
 
 
