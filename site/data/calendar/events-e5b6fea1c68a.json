@@ -1,0 +1,38 @@
+{
+  "schema_version": "1.0.0",
+  "generation_id": "e5b6fea1c68a",
+  "records": [
+    {
+      "event_key": "forex|demo-1",
+      "provider": "forex",
+      "currency": "USD",
+      "event": "Core CPI m/m",
+      "scheduled_time": "2025-01-06 13:30",
+      "observed_at": "2026-12-08T20:44:59.669569+00:00",
+      "impact": "high",
+      "actual": "0.4%",
+      "forecast": "0.3%",
+      "previous": "0.2%",
+      "indicator_id": "CORE_CPI_MOM",
+      "resolution_status": "resolved",
+      "surprise_absolute": "0.1",
+      "surprise_directional": null
+    },
+    {
+      "event_key": "forex|demo-2",
+      "provider": "forex",
+      "currency": "USD",
+      "event": "ISM Manufacturing PMI",
+      "scheduled_time": "2025-01-06 15:00",
+      "observed_at": "2026-12-08T20:44:59.669569+00:00",
+      "impact": "high",
+      "actual": "49.3",
+      "forecast": "48.4",
+      "previous": "48.4",
+      "indicator_id": "ISM_MANUFACTURING_PMI",
+      "resolution_status": "resolved",
+      "surprise_absolute": "0.9",
+      "surprise_directional": "positive"
+    }
+  ]
+}

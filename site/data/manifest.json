@@ -1,13 +1,16 @@
 {
   "schema_version": "1.0.0",
-  "generation_id": "d23300c4829a",
-  "generated_at": "2026-12-08T20:36:21.397651+00:00",
-  "last_successful_collection": "2026-12-08T20:36:21.397651+00:00",
+  "generation_id": "e5b6fea1c68a",
+  "generated_at": "2026-12-08T20:44:59.669569+00:00",
+  "last_attempted_collection": "2026-12-08T20:44:59.669569+00:00",
+  "last_successful_collection": "2026-12-08T20:44:59.669569+00:00",
   "dataset_type": "demonstration",
+  "collection_outcome": "SUCCESS",
   "provider_status": {
     "demo": "ok"
   },
   "record_count": 2,
   "stale": false,
-  "dataset_path": "calendar/events-d23300c4829a.json"
+  "dataset_path": "calendar/events-e5b6fea1c68a.json",
+  "dataset_checksum": "88d64fa4a7fbefe59b9f3c5ece675237aa1daf372e1c9ff4a610620d1d9e3af4"
 }

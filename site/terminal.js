@@ -68,14 +68,29 @@ async function loadDataset() {
     const mResp = await fetch("./data/manifest.json");
     if (!mResp.ok) throw new Error(`Manifest HTTP ${mResp.status}`);
     const manifest = await mResp.json();
+    if (!manifest || manifest.schema_version !== "1.0.0") {
+      throw new Error("Incompatible manifest schema version");
+    }
+    const dsPath = String(manifest.dataset_path || "calendar/latest.json");
+    if (!dsPath.startsWith("calendar/") || dsPath.includes("..")) {
+      throw new Error("Invalid dataset path in manifest");
+    }
     const staleNote = manifest.stale ? " [STALE DATASET]" : "";
+    const outcome = manifest.collection_outcome || "UNKNOWN";
     setStatus(
-      `Type: ${manifest.dataset_type || "unknown"}${staleNote} | Updated: ${manifest.generated_at || "unknown"} | Records: ${manifest.record_count ?? 0}`
+      `Type: ${manifest.dataset_type || "unknown"} | Outcome: ${outcome}${staleNote} | Updated: ${manifest.generated_at || "unknown"} | Records: ${manifest.record_count ?? 0}`
     );
 
-    const cResp = await fetch(`./data/${manifest.dataset_path || "calendar/latest.json"}`);
+    const cResp = await fetch(`./data/${dsPath}`);
     if (!cResp.ok) throw new Error(`Dataset HTTP ${cResp.status}`);
     const payload = await cResp.json();
+    if (
+      manifest.generation_id &&
+      payload.generation_id &&
+      payload.generation_id !== manifest.generation_id
+    ) {
+      throw new Error("Dataset generation_id mismatch");
+    }
     ALL_RECORDS = Array.isArray(payload.records) ? payload.records : [];
 
     const currSelect = document.getElementById("t-currency");
