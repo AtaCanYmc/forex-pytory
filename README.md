@@ -183,6 +183,12 @@ The `forex-scraper` command accepts the following arguments:
 | `--end-date` | String | Format: `YYYY-MM-DD` | `None` | End date for historical range scraping (requires `--start-date`). |
 | `--delay` | Float | `>= 0` | `1.0` | Delay in seconds between consecutive date requests. |
 | `--timezone` | String | `UTC`, `local`, IANA name | `None` | Normalize event timestamps into the target timezone. |
+| `--currency` | String | Comma-separated codes | `None` | Filter events by currency (e.g. `USD,EUR`). |
+| `--impact` | String | `high`, `medium`, `low`, `holiday` | `None` | Filter events by impact level. |
+| `--keyword` | String | Comma-separated terms | `None` | Filter events by keyword in event title. |
+| `--webhook-url` | String | HTTP/HTTPS URL | `None` | Push filtered events to a webhook endpoint. |
+| `--webhook-provider` | String | `generic`, `slack`, `discord`, `telegram` | `generic` | Webhook payload format. |
+| `--telegram-chat-id` | String | Chat ID | `None` | Telegram `chat_id` for `telegram` provider. |
 | `--format` | String | `json`, `table` | `json` | Output formatting engine. |
 | `-h`, `--help` | Flag | N/A | N/A | Display flag documentation. |
 

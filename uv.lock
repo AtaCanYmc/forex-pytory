@@ -730,7 +730,7 @@ wheels = [
 
 [[package]]
 name = "forex-pytory"
-version = "0.2.0" # x-release-please-version
+version = "0.2.0"
 source = { editable = "." }
 dependencies = [
     { name = "beautifulsoup4" },
@@ -763,7 +763,7 @@ requires-dist = [
     { name = "flake8", marker = "extra == 'dev'", specifier = ">=6.0" },
     { name = "mcp", specifier = ">=0.1.0,<2.0.0" },
     { name = "mypy", marker = "extra == 'dev'", specifier = ">=1.0" },
-    { name = "pandas", specifier = ">=2.2.2,<2.4.0" },
+    { name = "pandas", specifier = ">=2.2.2,<3.2.0" },
     { name = "pip-audit", marker = "extra == 'dev'", specifier = ">=2.7.0" },
     { name = "pydantic", specifier = ">=2.0" },
     { name = "pytest", marker = "extra == 'dev'", specifier = ">=7.0" },

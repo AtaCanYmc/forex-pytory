@@ -8,7 +8,8 @@ from ..core.scraper import (
     energy_exch_scraper,
     metals_mine_scraper,
 )
-from ..core.scraper.common import get_records_range
+from ..core.scraper.common import filter_events, get_records_range
+from ..core.webhook import dispatch_webhook
 
 
 def main():
@@ -44,6 +45,43 @@ def main():
         type=str,
         default=None,
         help="Target timezone for event timestamps (e.g. UTC, local, America/New_York)",
+    )
+    parser.add_argument(
+        "--currency",
+        type=str,
+        default=None,
+        help="Comma-separated currency filter (e.g. USD,EUR)",
+    )
+    parser.add_argument(
+        "--impact",
+        type=str,
+        default=None,
+        help="Comma-separated impact filter (e.g. high,medium)",
+    )
+    parser.add_argument(
+        "--keyword",
+        type=str,
+        default=None,
+        help="Comma-separated event keyword filter (e.g. CPI,FOMC)",
+    )
+    parser.add_argument(
+        "--webhook-url",
+        type=str,
+        default=None,
+        help="Webhook URL to push filtered events",
+    )
+    parser.add_argument(
+        "--webhook-provider",
+        type=str,
+        choices=["generic", "slack", "discord", "telegram"],
+        default="generic",
+        help="Webhook payload format provider (default: generic)",
+    )
+    parser.add_argument(
+        "--telegram-chat-id",
+        type=str,
+        default=None,
+        help="Telegram chat_id when using --webhook-provider telegram",
     )
     parser.add_argument(
         "--format",
@@ -117,6 +155,26 @@ def main():
             print(f"Error scraping data: {e}", file=sys.stderr)
             sys.exit(1)
         date_label = args.date or "Today"
+
+    if args.currency or args.impact or args.keyword:
+        currencies = args.currency.split(",") if args.currency else None
+        impacts = args.impact.split(",") if args.impact else None
+        keywords = args.keyword.split(",") if args.keyword else None
+        records = filter_events(
+            records, currencies=currencies, impacts=impacts, keywords=keywords
+        )
+
+    if args.webhook_url and records:
+        try:
+            dispatch_webhook(
+                args.webhook_url,
+                records,
+                provider=args.webhook_provider,
+                chat_id=args.telegram_chat_id,
+            )
+        except Exception as e:
+            print(f"Error dispatching webhook: {e}", file=sys.stderr)
+            sys.exit(1)
 
     if args.format == "json":
         print(json.dumps([r.model_dump(by_alias=True) for r in records], indent=2))

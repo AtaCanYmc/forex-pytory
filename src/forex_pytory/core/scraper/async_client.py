@@ -9,7 +9,7 @@ from . import (
     forex_factory_scraper,
     metals_mine_scraper,
 )
-from .common import iter_date_range
+from .common import filter_events, iter_date_range
 
 _SCRAPERS = {
     "forex": forex_factory_scraper,
@@ -40,13 +40,21 @@ class AsyncCalendarClient:
         source: str = "forex",
         target_date: Optional[date] = None,
         timezone: Optional[str] = None,
+        currencies: Optional[List[str]] = None,
+        impacts: Optional[List[str]] = None,
+        keywords: Optional[List[str]] = None,
     ) -> List[EconomicEvent]:
         """Fetch and parse economic events for a single date without blocking."""
         scraper = self._resolve_scraper(source)
         dt = target_date or date.today()
         url = scraper.get_url(day=dt.day, month=dt.month, year=dt.year, timeline="day")
         async with self._semaphore:
-            return await asyncio.to_thread(scraper.get_records, url, timezone=timezone)
+            records = await asyncio.to_thread(
+                scraper.get_records, url, timezone=timezone
+            )
+        return filter_events(
+            records, currencies=currencies, impacts=impacts, keywords=keywords
+        )
 
     async def get_records_range(
         self,
@@ -55,6 +63,9 @@ class AsyncCalendarClient:
         end_date: date,
         delay: float = 1.0,
         timezone: Optional[str] = None,
+        currencies: Optional[List[str]] = None,
+        impacts: Optional[List[str]] = None,
+        keywords: Optional[List[str]] = None,
     ) -> List[EconomicEvent]:
         """Fetch consecutive dates with automatic rate-limit throttling."""
         if delay < 0:
@@ -64,7 +75,12 @@ class AsyncCalendarClient:
         results: List[EconomicEvent] = []
         for idx, dt in enumerate(dates):
             day_records = await self.get_records(
-                source=source, target_date=dt, timezone=timezone
+                source=source,
+                target_date=dt,
+                timezone=timezone,
+                currencies=currencies,
+                impacts=impacts,
+                keywords=keywords,
             )
             results.extend(day_records)
             if delay > 0 and idx < len(dates) - 1:

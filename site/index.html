@@ -382,6 +382,41 @@
                 <td>Normalize event timestamps into the target timezone.</td>
               </tr>
               <tr>
+                <td><code>--currency</code></td>
+                <td>String</td>
+                <td>Comma-separated codes</td>
+                <td><code>None</code></td>
+                <td>Filter events by currency (e.g. <code>USD,EUR</code>).</td>
+              </tr>
+              <tr>
+                <td><code>--impact</code></td>
+                <td>String</td>
+                <td><code>high</code>, <code>medium</code>, <code>low</code>, <code>holiday</code></td>
+                <td><code>None</code></td>
+                <td>Filter events by impact level.</td>
+              </tr>
+              <tr>
+                <td><code>--keyword</code></td>
+                <td>String</td>
+                <td>Comma-separated terms</td>
+                <td><code>None</code></td>
+                <td>Filter events by keyword in event title.</td>
+              </tr>
+              <tr>
+                <td><code>--webhook-url</code></td>
+                <td>String</td>
+                <td>HTTP/HTTPS URL</td>
+                <td><code>None</code></td>
+                <td>Push filtered events to a webhook endpoint.</td>
+              </tr>
+              <tr>
+                <td><code>--webhook-provider</code></td>
+                <td>String</td>
+                <td><code>generic</code>, <code>slack</code>, <code>discord</code>, <code>telegram</code></td>
+                <td><code>generic</code></td>
+                <td>Webhook payload format.</td>
+              </tr>
+              <tr>
                 <td><code>--format</code></td>
                 <td>String</td>
                 <td><code>table</code>, <code>json</code></td>

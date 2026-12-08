@@ -22,3 +22,6 @@ forex-scraper --source forex --timezone UTC --format table
 
 echo -e "\n7. Fetching a historical date range with throttling:"
 forex-scraper --source forex --start-date 2026-05-18 --end-date 2026-05-20 --delay 1.0 --timezone America/New_York --format table
+
+echo -e "\n8. Filtering high-impact USD/EUR events:"
+forex-scraper --source forex --currency USD,EUR --impact high --format table
