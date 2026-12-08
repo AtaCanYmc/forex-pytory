@@ -1,5 +1,6 @@
 import argparse
 import contextlib
+import fcntl
 import hashlib
 import json
 import os
@@ -83,16 +84,15 @@ def _process_lock(lock_path: Optional[Path]) -> Iterator[None]:
         yield
         return
     lock_path.parent.mkdir(parents=True, exist_ok=True)
-    try:
-        fd = os.open(lock_path, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
-    except FileExistsError as exc:
-        raise RuntimeError(f"Collector lock already held: {lock_path}") from exc
-    try:
-        os.write(fd, str(os.getpid()).encode("ascii"))
-        os.close(fd)
-        yield
-    finally:
-        lock_path.unlink(missing_ok=True)
+    with lock_path.open("a+", encoding="utf-8") as fh:
+        try:
+            fcntl.flock(fh.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError as exc:
+            raise RuntimeError(f"Collector lock already held: {lock_path}") from exc
+        try:
+            yield
+        finally:
+            fcntl.flock(fh.fileno(), fcntl.LOCK_UN)
 
 
 def _prune_old_generations(
@@ -119,7 +119,10 @@ def generate_dataset(
     lock_file: Optional[Path] = None,
 ) -> Dict[str, Any]:
     """Generate versioned static JSON datasets with full-lifecycle locking."""
-    with _process_lock(lock_file):
+    effective_lock = lock_file or (
+        db_path.with_suffix(".lock") if db_path is not None else None
+    )
+    with _process_lock(effective_lock):
         now_iso = datetime.now(timezone.utc).isoformat()
         dt = target_date or date.today()
         registry = IndicatorRegistry()

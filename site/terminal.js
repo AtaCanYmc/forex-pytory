@@ -83,7 +83,17 @@ async function loadDataset() {
 
     const cResp = await fetch(`./data/${dsPath}`);
     if (!cResp.ok) throw new Error(`Dataset HTTP ${cResp.status}`);
-    const payload = await cResp.json();
+    const rawBuf = await cResp.arrayBuffer();
+    if (manifest.dataset_checksum && window.crypto && window.crypto.subtle) {
+      const hashBuf = await window.crypto.subtle.digest("SHA-256", rawBuf);
+      const hex = Array.from(new Uint8Array(hashBuf))
+        .map((b) => b.toString(16).padStart(2, "0"))
+        .join("");
+      if (hex !== manifest.dataset_checksum) {
+        throw new Error("Dataset SHA-256 checksum mismatch");
+      }
+    }
+    const payload = JSON.parse(new TextDecoder().decode(rawBuf));
     if (
       manifest.generation_id &&
       payload.generation_id &&
@@ -92,6 +102,9 @@ async function loadDataset() {
       throw new Error("Dataset generation_id mismatch");
     }
     ALL_RECORDS = Array.isArray(payload.records) ? payload.records : [];
+    if (typeof manifest.record_count === "number" && ALL_RECORDS.length !== manifest.record_count) {
+      throw new Error("Dataset record_count mismatch");
+    }
 
     const currSelect = document.getElementById("t-currency");
     const currencies = [...new Set(ALL_RECORDS.map((r) => r.currency).filter(Boolean))].sort();

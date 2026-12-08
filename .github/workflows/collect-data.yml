@@ -12,19 +12,15 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
-  group: "pages"
-  cancel-in-progress: false
+  group: "collect-data"
+  cancel-in-progress: true
 
 jobs:
   collect:
-    name: Collect & Publish Dataset
+    name: Collect & Validate Dataset
     runs-on: ubuntu-latest
-    outputs:
-      published: ${{ steps.gen.outputs.published }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -38,7 +34,7 @@ jobs:
       - name: Install package
         run: pip install -e .
 
-      - name: Restore SQLite history cache
+      - name: Restore SQLite history cache (best-effort only)
         uses: actions/cache@v4
         with:
           path: .cache/history.sqlite
@@ -59,21 +55,10 @@ jobs:
             echo "published=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Upload Pages Artifact
+      - name: Upload Collected Dataset Artifact
         if: steps.gen.outputs.published == 'true'
-        uses: actions/upload-pages-artifact@v5
+        uses: actions/upload-artifact@v4
         with:
-          path: site/
-
-  deploy:
-    name: Deploy to GitHub Pages
-    needs: collect
-    if: needs.collect.outputs.published == 'true'
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v5
+          name: collected-dataset
+          path: site/data/
+          retention-days: 7

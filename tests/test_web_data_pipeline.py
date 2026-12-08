@@ -76,7 +76,13 @@ def test_generation_ids_retention_and_process_lock(tmp_path):
     assert (tmp_path / m3["dataset_path"]).exists()
     assert len(list((tmp_path / "calendar").glob("events-*.json"))) == 2
 
+    import fcntl
+
     lock_path = tmp_path / "collector.lock"
-    lock_path.write_text("99999", encoding="utf-8")
-    with pytest.raises(RuntimeError, match="Collector lock already held"):
-        generate_dataset(tmp_path, providers=[], demo=True, lock_file=lock_path)
+    with lock_path.open("a+", encoding="utf-8") as fh:
+        fcntl.flock(fh.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        try:
+            with pytest.raises(RuntimeError, match="Collector lock already held"):
+                generate_dataset(tmp_path, providers=[], demo=True, lock_file=lock_path)
+        finally:
+            fcntl.flock(fh.fileno(), fcntl.LOCK_UN)
