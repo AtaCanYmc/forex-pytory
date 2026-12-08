@@ -195,6 +195,10 @@ The `forex-scraper` command accepts the following arguments:
 | `--webhook-url` | String | HTTP/HTTPS URL | `None` | Push filtered events to a webhook endpoint. |
 | `--webhook-provider` | String | `generic`, `slack`, `discord`, `telegram` | `generic` | Webhook payload format. |
 | `--telegram-chat-id` | String | Chat ID | `None` | Telegram `chat_id` for `telegram` provider. |
+| `--output` | String | File path | `None` | Export events to `csv`, `parquet`, or `sqlite`. |
+| `--export-format` | String | `csv`, `parquet`, `sqlite` | Inferred | Explicit export format override. |
+| `--watch` | Flag | N/A | `False` | Poll continuously and dispatch webhook alerts on diffs. |
+| `--interval` | Float | `> 0` | `60.0` | Polling interval in seconds when `--watch` is enabled. |
 | `--format` | String | `json`, `table` | `json` | Output formatting engine. |
 | `-h`, `--help` | Flag | N/A | N/A | Display flag documentation. |
 

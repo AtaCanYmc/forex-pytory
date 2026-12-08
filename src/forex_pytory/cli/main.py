@@ -1,7 +1,11 @@
 import argparse
+import asyncio
 import json
 import sys
 from datetime import datetime
+
+from ..core.daemon import poll_and_notify
+from ..core.export import export_events
 from ..core.scraper import (
     forex_factory_scraper,
     crypto_craft_scraper,
@@ -84,6 +88,30 @@ def main():
         help="Telegram chat_id when using --webhook-provider telegram",
     )
     parser.add_argument(
+        "--output",
+        type=str,
+        default=None,
+        help="File path to export events (csv, parquet, sqlite)",
+    )
+    parser.add_argument(
+        "--export-format",
+        type=str,
+        choices=["csv", "parquet", "sqlite"],
+        default=None,
+        help="Explicit export format (inferred from --output extension if omitted)",
+    )
+    parser.add_argument(
+        "--watch",
+        action="store_true",
+        help="Run in background polling mode and dispatch webhook alerts on diffs",
+    )
+    parser.add_argument(
+        "--interval",
+        type=float,
+        default=60.0,
+        help="Polling interval in seconds when --watch is enabled (default: 60.0)",
+    )
+    parser.add_argument(
         "--format",
         type=str,
         choices=["json", "table"],
@@ -114,6 +142,33 @@ def main():
         "metals": metals_mine_scraper,
     }
     scraper = scrapers[args.source]
+
+    currencies = args.currency.split(",") if args.currency else None
+    impacts = args.impact.split(",") if args.impact else None
+    keywords = args.keyword.split(",") if args.keyword else None
+
+    if args.watch:
+        target_dt = (
+            datetime.strptime(args.date, "%Y-%m-%d").date() if args.date else None
+        )
+        try:
+            asyncio.run(
+                poll_and_notify(
+                    source=args.source,
+                    target_date=target_dt,
+                    timezone=args.timezone,
+                    currencies=currencies,
+                    impacts=impacts,
+                    keywords=keywords,
+                    webhook_url=args.webhook_url,
+                    webhook_provider=args.webhook_provider,
+                    telegram_chat_id=args.telegram_chat_id,
+                    interval_seconds=args.interval,
+                )
+            )
+        except KeyboardInterrupt:
+            return
+        return
 
     if args.start_date and args.end_date:
         try:
@@ -157,12 +212,12 @@ def main():
         date_label = args.date or "Today"
 
     if args.currency or args.impact or args.keyword:
-        currencies = args.currency.split(",") if args.currency else None
-        impacts = args.impact.split(",") if args.impact else None
-        keywords = args.keyword.split(",") if args.keyword else None
         records = filter_events(
             records, currencies=currencies, impacts=impacts, keywords=keywords
         )
+
+    if args.output:
+        export_events(records, args.output, fmt=args.export_format)
 
     if args.webhook_url and records:
         try:

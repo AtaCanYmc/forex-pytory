@@ -1,7 +1,9 @@
 import asyncio
 from datetime import date
+from pathlib import Path
 from typing import List, Optional
 
+from ..cache import TTLCache
 from ..models import EconomicEvent
 from . import (
     crypto_craft_scraper,
@@ -22,10 +24,20 @@ _SCRAPERS = {
 class AsyncCalendarClient:
     """Native asyncio client for non-blocking economic calendar queries."""
 
-    def __init__(self, max_concurrency: int = 4) -> None:
+    def __init__(
+        self,
+        max_concurrency: int = 4,
+        cache_ttl: Optional[int] = None,
+        cache_dir: Optional[Path] = None,
+    ) -> None:
         if max_concurrency < 1:
             raise ValueError("max_concurrency must be >= 1.")
         self._semaphore = asyncio.Semaphore(max_concurrency)
+        self._cache = (
+            TTLCache(ttl_seconds=cache_ttl, cache_dir=cache_dir)
+            if cache_ttl is not None
+            else None
+        )
 
     @staticmethod
     def _resolve_scraper(source: str):
@@ -48,10 +60,16 @@ class AsyncCalendarClient:
         scraper = self._resolve_scraper(source)
         dt = target_date or date.today()
         url = scraper.get_url(day=dt.day, month=dt.month, year=dt.year, timeline="day")
-        async with self._semaphore:
-            records = await asyncio.to_thread(
-                scraper.get_records, url, timezone=timezone
-            )
+        cache_key = f"{url}|{timezone or ''}"
+        records = self._cache.get(cache_key) if self._cache else None
+        if records is None:
+            async with self._semaphore:
+                fetched: List[EconomicEvent] = await asyncio.to_thread(
+                    scraper.get_records, url, timezone=timezone
+                )
+            if self._cache:
+                self._cache.set(cache_key, fetched)
+            records = fetched
         return filter_events(
             records, currencies=currencies, impacts=impacts, keywords=keywords
         )

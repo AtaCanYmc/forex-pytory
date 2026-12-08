@@ -37,6 +37,6 @@ This roadmap documents completed milestones and upcoming technical priorities fo
 
 ### v0.5.0 — Premium Data & Reliability (Target: Q4 2027)
 
-- [ ] **TTL Response Caching**: In-memory/disk cache layer to reduce redundant portal requests and improve latency for repeated queries.
-- [ ] **Export & Storage Adapters**: Built-in CSV, Parquet, and SQLite export helpers for quantitative backtesting pipelines.
-- [ ] **Scheduled Daemon & Diff Alerts**: Background polling mode that detects newly released `Actual` values or revised `Previous` figures and triggers webhook alerts.
+- [x] **TTL Response Caching**: In-memory/disk cache layer to reduce redundant portal requests and improve latency for repeated queries.
+- [x] **Export & Storage Adapters**: Built-in CSV, Parquet, and SQLite export helpers for quantitative backtesting pipelines.
+- [x] **Scheduled Daemon & Diff Alerts**: Background polling mode that detects newly released `Actual` values or revised `Previous` figures and triggers webhook alerts.
