@@ -80,6 +80,55 @@ asyncio.run(main())
 
 ---
 
+## TTL Response Caching
+
+Pass `cache_ttl` (and optional `cache_dir` for disk persistence) to `AsyncCalendarClient` to avoid redundant portal requests:
+
+```python
+from pathlib import Path
+from forex_pytory.core.scraper import AsyncCalendarClient
+
+client = AsyncCalendarClient(cache_ttl=300, cache_dir=Path(".cache/forex"))
+```
+
+---
+
+## Export & Storage Adapters (CSV, Parquet, SQLite)
+
+Use `export_events()` to persist scraped `EconomicEvent` lists for quantitative backtesting:
+
+```python
+from forex_pytory.core.export import export_events
+
+export_events(events, "out/events.csv")
+export_events(events, "out/events.parquet")
+export_events(events, "out/events.sqlite")
+```
+
+---
+
+## Scheduled Daemon & Diff Alerts
+
+Use `poll_and_notify()` to poll for newly released `Actual` values or revised `Previous` figures and dispatch webhook alerts:
+
+```python
+import asyncio
+from forex_pytory.core.daemon import poll_and_notify
+
+asyncio.run(
+    poll_and_notify(
+        source="forex",
+        currencies=["USD", "EUR"],
+        impacts=["high"],
+        webhook_url="https://hooks.slack.com/services/T00/B00/XXX",
+        webhook_provider="slack",
+        interval_seconds=60.0,
+    )
+)
+```
+
+---
+
 ## EconomicEvent Data Model
 
 Each event returned by `get_records()` is an instance of the `EconomicEvent` Pydantic model:
