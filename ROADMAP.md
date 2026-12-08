@@ -31,9 +31,9 @@ This roadmap documents completed milestones and upcoming technical priorities fo
 
 ### v0.4.0 — MCP Parity & Agent Ecosystem (Target: Q3 2027)
 
-- [ ] **Async MCP Server Upgrade**: Migrate `forex-mcp` to `AsyncCalendarClient` with `timezone`, `start_date`/`end_date`, `currency`, `impact`, and `keyword` parameters.
-- [ ] **MCP Resources & Configurable Namespace**: Expose structured `calendar://{source}/{date}` MCP resources and configurable tool/resource prefix (e.g. `PYTORY_MCP_NAMESPACE`).
-- [ ] **Agent & Automation Templates**: Ready-to-use configuration recipes for Claude Desktop, LangChain, and n8n workflows.
+- [x] **Async MCP Server Upgrade**: Migrate `forex-mcp` to `AsyncCalendarClient` with `timezone`, `start_date`/`end_date`, `currency`, `impact`, and `keyword` parameters.
+- [x] **MCP Resources & Configurable Namespace**: Expose structured `calendar://{source}/{date}` MCP resources and configurable tool/resource prefix (e.g. `PYTORY_MCP_NAMESPACE`).
+- [x] **Agent & Automation Templates**: Ready-to-use configuration recipes for Claude Desktop, LangChain, and n8n workflows.
 
 ### v0.5.0 — Premium Data & Reliability (Target: Q4 2027)
 

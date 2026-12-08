@@ -1,50 +1,88 @@
 # Model Context Protocol (MCP) Server
 
-`forex-pytory` implements an official Model Context Protocol (MCP) server that enables AI assistants (such as Claude Desktop, Cursor, or custom LLM agents) to query economic calendar releases as callable tools.
+`forex-pytory` includes a native `stdio` MCP server (`forex-mcp`) powered by `AsyncCalendarClient`.
 
 ---
 
-## Architecture
+## Exposed Tools & Resources
 
-The MCP server runs locally and communicates with host applications over standard input and output (`stdio`):
+### Tool: `fetch_economic_events` (or `{PYTORY_MCP_NAMESPACE}_fetch_economic_events`)
 
-![Sequence: user, LLM agent, forex-mcp, scraper](../images/mcp-sequence.svg)
+| Parameter | Type | Required | Description |
+| :--- | :--- | :--- | :--- |
+| `source` | String | Yes | `forex`, `crypto`, `energy`, or `metals`. |
+| `date` | String | No | Single date in `YYYY-MM-DD` format (default: today). |
+| `start_date` | String | No | Range start date in `YYYY-MM-DD` format (requires `end_date`). |
+| `end_date` | String | No | Range end date in `YYYY-MM-DD` format (requires `start_date`). |
+| `delay` | Number | No | Seconds between consecutive date requests (default: `1.0`). |
+| `timezone` | String | No | Target timezone (`UTC`, `local`, or IANA name). |
+| `currency` | String | No | Comma-separated currency filter (e.g. `USD,EUR`). |
+| `impact` | String | No | Comma-separated impact filter (e.g. `high,medium`). |
+| `keyword` | String | No | Comma-separated event keyword filter (e.g. `CPI,FOMC`). |
+
+### Resource Template: `calendar://{source}/{date}`
+
+Read structured JSON events directly as an MCP resource:
+- `calendar://forex/today`
+- `calendar://crypto/2026-05-20`
+
+### Configurable Namespace
+
+Set `PYTORY_MCP_NAMESPACE` to prefix the tool name and avoid collisions when running multiple MCP servers:
+
+```bash
+PYTORY_MCP_NAMESPACE=ffcal forex-mcp
+```
 
 ---
 
-## Claude Desktop Configuration
+## Agent & Automation Templates
 
-Locate your Claude Desktop configuration file:
-
-- **macOS**: `~/Library/Application Support/Claude/claude_desktop_config.json`
-- **Windows**: `%APPDATA%\Claude\claude_desktop_config.json`
-
-Add the server configuration under the `mcpServers` block:
+### 1. Claude Desktop (`claude_desktop_config.json`)
 
 ```json
 {
   "mcpServers": {
     "forex-pytory": {
-      "command": "/absolute/path/to/forex-pytory/.venv/bin/forex-mcp",
-      "args": []
+      "command": "uvx",
+      "args": ["forex-pytory", "forex-mcp"],
+      "env": {
+        "PYTORY_MCP_NAMESPACE": "ffcal"
+      }
     }
   }
 }
 ```
 
-Restart Claude Desktop. The hammer icon in the interface will display the `fetch_economic_events` tool.
+### 2. LangChain (`langchain-mcp-adapters`)
 
----
+```python
+import asyncio
+from mcp import ClientSession, StdioServerParameters
+from mcp.client.stdio import stdio_client
+from langchain_mcp_adapters.tools import load_mcp_tools
 
-## Tool Specification
 
-### `fetch_economic_events`
+async def main():
+    server_params = StdioServerParameters(
+        command="forex-mcp",
+        args=[],
+        env={"PYTORY_MCP_NAMESPACE": "ffcal"},
+    )
+    async with stdio_client(server_params) as (read, write):
+        async with ClientSession(read, write) as session:
+            await session.initialize()
+            tools = await load_mcp_tools(session)
+            print(f"Loaded {len(tools)} MCP tools")
 
-Fetches economic calendar events from the specified market source.
 
-**Parameters**:
+asyncio.run(main())
+```
 
-| Parameter | Type | Required | Description |
-| :--- | :--- | :--- | :--- |
-| `source` | String | Yes | Market source: `forex`, `crypto`, `energy`, or `metals`. |
-| `date` | String | No | Date in `YYYY-MM-DD` format. Defaults to today's date if omitted. |
+### 3. n8n Workflow (MCP Client Node)
+
+Configure an **MCP Client** node with `stdio` transport:
+- **Command**: `forex-mcp`
+- **Environment**: `PYTORY_MCP_NAMESPACE=ffcal`
+- **Tool**: `ffcal_fetch_economic_events`
+- **Arguments**: `{"source": "forex", "impact": "high", "timezone": "UTC"}`

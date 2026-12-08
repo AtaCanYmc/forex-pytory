@@ -160,14 +160,20 @@ Add the following block to your `claude_desktop_config.json`:
   "mcpServers": {
     "forex-pytory": {
       "command": "/path/to/forex-pytory/.venv/bin/forex-mcp",
-      "args": []
+      "args": [],
+      "env": {
+        "PYTORY_MCP_NAMESPACE": "ffcal"
+      }
     }
   }
 }
 ```
 
-The server exposes one primary tool:
-- `fetch_economic_events`: Accepts `source` (`forex`, `crypto`, `energy`, `metals`) and optional `date` (`YYYY-MM-DD`).
+The server exposes:
+- **Tool** `fetch_economic_events` (or `{PYTORY_MCP_NAMESPACE}_fetch_economic_events`): Powered by `AsyncCalendarClient`, accepting `source` (`forex`, `crypto`, `energy`, `metals`), `date`, `start_date`/`end_date`, `delay`, `timezone`, `currency`, `impact`, and `keyword`.
+- **Resource Template** `calendar://{source}/{date}`: Read structured JSON events directly for a market source and date (`YYYY-MM-DD` or `today`).
+
+See [docs/usage/mcp.md](docs/usage/mcp.md) for LangChain and n8n integration templates.
 
 ---
 
