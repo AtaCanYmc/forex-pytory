@@ -6,13 +6,12 @@
 
 A Python library, CLI, and Model Context Protocol (MCP) server for extracting structured economic calendar events across Forex, Cryptocurrency, Energy, and Precious Metals markets.
 
-[![CI Status](https://img.shields.io/github/actions/workflow/status/AtaCanYmc/forex-pytory/ci.yml?branch=main&style=flat-square)](https://github.com/AtaCanYmc/forex-pytory/actions)
+[![CI Status](https://img.shields.io/github/actions/workflow/status/AtaCanYmc/forex-pytory/ci.yml?branch=main&style=flat-square)](https://github.com/AtaCanYmc/forex-pytory/actions/workflows/ci.yml)
 [![PyPI Version](https://img.shields.io/pypi/v/forex-pytory.svg?style=flat-square)](https://pypi.org/project/forex-pytory/)
-[![Documentation](https://img.shields.io/badge/docs-GitHub%20Pages-blue?style=flat-square)](https://atacanymc.github.io/forex-pytory/)
-[![Python Version](https://img.shields.io/badge/python-3.11%2B-blue?style=flat-square&logo=python)](https://www.python.org/)
+[![Documentation](https://img.shields.io/badge/docs-website-10b981?style=flat-square)](https://atacanymc.com.tr/forex-pytory/)
+[![Python Version](https://img.shields.io/badge/python-3.11%20|%203.12%20|%203.13-blue?style=flat-square&logo=python)](https://www.python.org/)
 [![License](https://img.shields.io/badge/License-Apache_2.0-green.svg?style=flat-square)](LICENSE)
-[![Pydantic v2](https://img.shields.io/badge/Pydantic-v2-e92063?style=flat-square)](https://docs.pydantic.dev/)
-[![MCP Ready](https://img.shields.io/badge/MCP-Ready-orange?style=flat-square)](https://modelcontextprotocol.io/)
+[![MCP Optional](https://img.shields.io/badge/MCP-Optional-orange?style=flat-square)](docs/usage/mcp.md)
 
 ---
 
