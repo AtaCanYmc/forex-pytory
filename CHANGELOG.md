@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.1](https://github.com/AtaCanYmc/forex-pytory/compare/v0.5.0...v0.5.1) (2026-12-08)
+
+
+### Bug Fixes
+
+* **ci:** dispatch release.yml via workflow_dispatch for PyPI OIDC ([9a41896](https://github.com/AtaCanYmc/forex-pytory/commit/9a4189672d27bcb1b26a293bf85338e702e035c2))
+
 ## [0.5.0](https://github.com/AtaCanYmc/forex-pytory/compare/v0.4.0...v0.5.0) (2026-12-08)
 
 
