@@ -12,6 +12,7 @@ A Python library, CLI, and Model Context Protocol (MCP) server for extracting st
 [![Python Version](https://img.shields.io/badge/python-3.11%20|%203.12%20|%203.13-blue?style=flat-square&logo=python)](https://www.python.org/)
 [![License](https://img.shields.io/badge/License-Apache_2.0-green.svg?style=flat-square)](LICENSE)
 [![MCP Optional](https://img.shields.io/badge/MCP-Optional-orange?style=flat-square)](docs/usage/mcp.md)
+[![Homebrew](https://img.shields.io/badge/Homebrew-Tap-FBB040?style=flat-square&logo=homebrew&logoColor=white)](https://github.com/AtaCanYmc/homebrew-tap)
 
 ---
 
