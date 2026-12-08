@@ -1,5 +1,6 @@
 import ipaddress
 import json
+import socket
 import time
 import urllib.error
 import urllib.request
@@ -49,23 +50,64 @@ def format_webhook_payload(
     )
 
 
+def _is_disallowed_ip(ip_str: str) -> bool:
+    ip: ipaddress.IPv4Address | ipaddress.IPv6Address = ipaddress.ip_address(ip_str)
+    if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped is not None:
+        ip = ip.ipv4_mapped
+    return (
+        ip.is_private
+        or ip.is_loopback
+        or ip.is_link_local
+        or ip.is_reserved
+        or ip.is_multicast
+        or ip.is_unspecified
+    )
+
+
 def _validate_webhook_url(url: str, allow_private: bool = False) -> None:
     parsed = urlparse(url)
     if parsed.scheme not in ("http", "https"):
         raise ValueError(
             f"Invalid webhook URL scheme: {parsed.scheme!r}. Only HTTP and HTTPS are allowed."
         )
-    if not allow_private and parsed.hostname:
+    if not parsed.hostname:
+        raise ValueError("Invalid webhook URL: missing hostname.")
+    if not allow_private:
         host = parsed.hostname.lower()
         if host in ("localhost", "127.0.0.1", "::1"):
             raise ValueError(f"Blocked private/loopback webhook host: {host!r}")
         try:
-            ip = ipaddress.ip_address(host)
-            if ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved:
+            if _is_disallowed_ip(host):
                 raise ValueError(f"Blocked private/internal webhook IP: {host!r}")
+            return
         except ValueError as exc:
             if "Blocked private" in str(exc):
                 raise
+
+        try:
+            infos = socket.getaddrinfo(
+                host, parsed.port or (443 if parsed.scheme == "https" else 80)
+            )
+        except socket.gaierror as exc:
+            raise ValueError(
+                f"DNS resolution failed for webhook host {host!r}"
+            ) from exc
+
+        for info in infos:
+            resolved_ip = str(info[4][0])
+            if _is_disallowed_ip(resolved_ip):
+                raise ValueError(
+                    f"Blocked private/internal resolved IP {resolved_ip!r} for host {host!r}"
+                )
+
+
+class _SafeRedirectHandler(urllib.request.HTTPRedirectHandler):
+    def __init__(self, allow_private: bool = False) -> None:
+        self.allow_private = allow_private
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        _validate_webhook_url(newurl, allow_private=self.allow_private)
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
 def dispatch_webhook(
@@ -89,10 +131,13 @@ def dispatch_webhook(
         headers={"Content-Type": "application/json", "User-Agent": "forex-pytory"},
         method="POST",
     )
+    opener = urllib.request.build_opener(
+        _SafeRedirectHandler(allow_private=allow_private)
+    )
     last_exc: Optional[Exception] = None
     for attempt in range(max_retries + 1):
         try:
-            with urllib.request.urlopen(req, timeout=timeout) as resp:  # nosec B310
+            with opener.open(req, timeout=timeout) as resp:  # nosec B310
                 return int(resp.status)
         except urllib.error.HTTPError as exc:
             last_exc = exc

@@ -1,3 +1,4 @@
+import contextlib
 import csv
 import hashlib
 import re
@@ -52,7 +53,7 @@ def export_events(
         if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", table_name):
             raise ValueError(f"Invalid SQLite table name: {table_name!r}")
         now_iso = datetime.now(timezone.utc).isoformat()
-        with sqlite3.connect(out_path) as conn:
+        with contextlib.closing(sqlite3.connect(out_path)) as conn, conn:
             conn.execute(f"""
                 CREATE TABLE IF NOT EXISTS {table_name} (
                     event_key TEXT PRIMARY KEY,
@@ -67,6 +68,23 @@ def export_events(
                     updated_at TEXT
                 )
                 """)  # nosec B608
+            existing_cols = {
+                r[1]
+                for r in conn.execute(
+                    f"PRAGMA table_info({table_name})"  # nosec B608
+                ).fetchall()
+            }
+            if "event_key" not in existing_cols:
+                conn.execute(
+                    f"ALTER TABLE {table_name} ADD COLUMN event_key TEXT"  # nosec B608
+                )
+                conn.execute(
+                    f"CREATE UNIQUE INDEX IF NOT EXISTS idx_{table_name}_event_key ON {table_name}(event_key)"  # nosec B608
+                )
+            if "updated_at" not in existing_cols:
+                conn.execute(
+                    f"ALTER TABLE {table_name} ADD COLUMN updated_at TEXT"  # nosec B608
+                )
             conn.execute("""
                 CREATE TABLE IF NOT EXISTS event_snapshots (
                     snapshot_id INTEGER PRIMARY KEY AUTOINCREMENT,

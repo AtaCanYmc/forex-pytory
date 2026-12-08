@@ -9,15 +9,20 @@ logger = logging.getLogger(__name__)
 _RETRYABLE_STATUS_CODES = {429, 500, 502, 503, 504}
 
 
-def _retry_delay(attempt: int, backoff_factor: float, retry_after: str | None) -> float:
+def _retry_delay(
+    attempt: int,
+    backoff_factor: float,
+    retry_after: str | None,
+    max_delay: float = 60.0,
+) -> float:
     if retry_after:
         try:
-            return max(0.0, float(retry_after))
+            return min(max_delay, max(0.0, float(retry_after)))
         except ValueError:
             pass
     base = backoff_factor * (2**attempt)
     jitter = random.uniform(0, base * 0.25)  # nosec B311
-    return base + jitter
+    return min(max_delay, base + jitter)
 
 
 def get_page_html(

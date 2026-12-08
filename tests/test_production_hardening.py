@@ -113,11 +113,18 @@ def test_webhook_ssrf_protection_and_retry():
     mock_resp.status = 200
     mock_resp.__enter__.return_value = mock_resp
 
+    mock_opener = MagicMock()
+    mock_opener.open.side_effect = [urllib.error.URLError("temp"), mock_resp]
+
     with (
         patch(
-            "forex_pytory.core.webhook.urllib.request.urlopen",
-            side_effect=[urllib.error.URLError("temp"), mock_resp],
-        ) as mock_open,
+            "forex_pytory.core.webhook.urllib.request.build_opener",
+            return_value=mock_opener,
+        ),
+        patch(
+            "forex_pytory.core.webhook.socket.getaddrinfo",
+            return_value=[(2, 1, 6, "", ("93.184.216.34", 443))],
+        ),
         patch("forex_pytory.core.webhook.time.sleep"),
     ):
         status = dispatch_webhook(
@@ -127,4 +134,4 @@ def test_webhook_ssrf_protection_and_retry():
             max_retries=1,
         )
     assert status == 200
-    assert mock_open.call_count == 2
+    assert mock_opener.open.call_count == 2

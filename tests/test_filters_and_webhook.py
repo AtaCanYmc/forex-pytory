@@ -87,9 +87,19 @@ def test_dispatch_webhook_sends_post_and_validates_scheme():
     mock_resp.status = 200
     mock_resp.__enter__.return_value = mock_resp
 
-    with patch(
-        "forex_pytory.core.webhook.urllib.request.urlopen", return_value=mock_resp
-    ) as mock_open:
+    mock_opener = MagicMock()
+    mock_opener.open.return_value = mock_resp
+
+    with (
+        patch(
+            "forex_pytory.core.webhook.urllib.request.build_opener",
+            return_value=mock_opener,
+        ),
+        patch(
+            "forex_pytory.core.webhook.socket.getaddrinfo",
+            return_value=[(2, 1, 6, "", ("93.184.216.34", 443))],
+        ),
+    ):
         status = dispatch_webhook(
             "https://hooks.slack.com/services/T00/B00/XXX",
             events,
@@ -97,6 +107,6 @@ def test_dispatch_webhook_sends_post_and_validates_scheme():
         )
 
     assert status == 200
-    req = mock_open.call_args[0][0]
+    req = mock_opener.open.call_args[0][0]
     body = json.loads(req.data.decode("utf-8"))
     assert "text" in body
