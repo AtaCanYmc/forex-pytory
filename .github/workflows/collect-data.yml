@@ -35,7 +35,7 @@ jobs:
         run: pip install -e .
 
       - name: Restore SQLite history cache (best-effort only)
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: .cache/history.sqlite
           key: forex-pytory-sqlite-v1-${{ github.run_id }}
@@ -57,7 +57,7 @@ jobs:
 
       - name: Upload Collected Dataset Artifact
         if: steps.gen.outputs.published == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: collected-dataset
           path: site/data/
