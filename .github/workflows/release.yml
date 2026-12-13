@@ -91,13 +91,13 @@ jobs:
           sha256sum dist/*.whl dist/*.tar.gz > checksums/SHA256SUMS.txt
 
       - name: Upload PyPI package artifacts (wheel & sdist only)
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: pypi-distributions
           path: dist/
 
       - name: Upload checksum manifest
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: release-checksums
           path: checksums/SHA256SUMS.txt
@@ -112,13 +112,13 @@ jobs:
       url: https://pypi.org/p/forex-pytory
     steps:
       - name: Download PyPI package artifacts
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: pypi-distributions
           path: dist/
 
       - name: Attest build provenance
-        uses: actions/attest-build-provenance@v2
+        uses: actions/attest-build-provenance@v4
         with:
           subject-path: "dist/*.whl"
 
