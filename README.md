@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="https://raw.githubusercontent.com/AtaCanYmc/forex-pytory/v0.5.0/images/banner.png" alt="Forex-Pytory Banner" width="100%"> <!-- x-release-please-version -->
+  <img src="https://raw.githubusercontent.com/AtaCanYmc/forex-pytory/v0.5.1/images/banner.png" alt="Forex-Pytory Banner" width="100%"> <!-- x-release-please-version -->
 </p>
 
 # forex-pytory
@@ -14,7 +14,7 @@ A Python library, CLI, and Model Context Protocol (MCP) server for extracting st
 [![MCP Optional](https://img.shields.io/badge/MCP-Optional-orange?style=flat-square)](https://github.com/AtaCanYmc/forex-pytory/blob/main/docs/usage/mcp.md)
 [![Homebrew](https://img.shields.io/badge/Homebrew-Tap-FBB040?style=flat-square&logo=homebrew&logoColor=white)](https://github.com/AtaCanYmc/homebrew-tap)
 
-![forex-pytory CLI Demonstration](https://raw.githubusercontent.com/AtaCanYmc/forex-pytory/v0.5.0/docs/images/demos/cli-demo.gif) <!-- x-release-please-version -->
+![forex-pytory CLI Demonstration](https://raw.githubusercontent.com/AtaCanYmc/forex-pytory/v0.5.1/docs/images/demos/cli-demo.gif) <!-- x-release-please-version -->
 
 ---
 
@@ -52,7 +52,7 @@ Key characteristics:
 
 The following diagram illustrates data flow from upstream financial portals to consumers:
 
-![Architecture: portals to HTTP engine, parser, validation, then CLI, SDK and MCP](https://raw.githubusercontent.com/AtaCanYmc/forex-pytory/v0.5.0/docs/images/architecture.svg) <!-- x-release-please-version -->
+![Architecture: portals to HTTP engine, parser, validation, then CLI, SDK and MCP](https://raw.githubusercontent.com/AtaCanYmc/forex-pytory/v0.5.1/docs/images/architecture.svg) <!-- x-release-please-version -->
 
 ---
 
