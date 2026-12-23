@@ -26,7 +26,7 @@ _NORMAL_HTML = """
     <td class="calendar__forecast"></td>
     <td class="calendar__previous"></td>
   </tr>
-</tbody></table></body></html>
+</tbody></table><div>Calendar Time Zone: UTC (GMT +0)</div></body></html>
 """
 
 _EMPTY_DAY_HTML = """

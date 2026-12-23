@@ -101,7 +101,7 @@ With [uv](https://docs.astral.sh/uv/) installed, add this to `claude_desktop_con
 
 ## Before you rely on it
 
-- **Check release times.** Portals show times in the visitor's timezone, and `--timezone` assumes they are UTC. Compare one known release first. See [how timestamps behave](https://atacanymc.com.tr/forex-pytory/docs/data-model.html#how-timestamps-behave).
+- **Set a timezone.** Portals show times in the visitor's timezone. Pass `--timezone UTC` to get the same result from any machine. See [how timestamps behave](https://atacanymc.com.tr/forex-pytory/docs/data-model.html#how-timestamps-behave).
 - **Expect some blocked requests.** Cloudflare can answer with `403`, more often from cloud servers. See [blocked requests](https://atacanymc.com.tr/forex-pytory/docs/scrapers.html#blocked-requests).
 - **History starts when you start collecting.** Point-in-time queries use the time you observed a figure, not the time it was released.
 - **This is not financial advice.** The project is not affiliated with the portals. Read their terms and the [disclaimer](https://github.com/AtaCanYmc/forex-pytory/blob/main/DISCLAIMER.md).

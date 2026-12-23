@@ -22,7 +22,7 @@ _E2E_HTML = """
     <td class="calendar__forecast">0.3%</td>
     <td class="calendar__previous">0.2%</td>
   </tr>
-</tbody></table></body></html>
+</tbody></table><div>Calendar Time Zone: UTC (GMT +0)</div></body></html>
 """
 
 

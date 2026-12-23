@@ -42,10 +42,10 @@ pip install -e ".[dev,mcp]"
 ## Fetch a calendar in the terminal
 
 ```bash
-forex-scraper --source forex --format table
+forex-scraper --source forex --timezone UTC --format table
 ```
 
-This prints today's ForexFactory calendar. Narrow it with filters:
+This prints today's ForexFactory calendar in UTC. Narrow it with filters:
 
 ```bash
 forex-scraper --source forex --currency USD,EUR --impact high --format table
@@ -60,7 +60,7 @@ from forex_pytory.core.scraper import filter_events, forex_factory_scraper
 
 today = date.today()
 url = forex_factory_scraper.get_url(day=today.day, month=today.month, year=today.year)
-events = forex_factory_scraper.get_records(url)
+events = forex_factory_scraper.get_records(url, timezone="UTC")
 
 for event in filter_events(events, currencies=["USD"], impacts=["high"]):
     print(event.time, event.event, event.actual, event.forecast)

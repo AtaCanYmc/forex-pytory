@@ -163,7 +163,7 @@ forex-scraper --start-date 2026-09-14 --end-date 2026-09-16 --output events.sqli
       <div class="wrap split">
         <h2>Before you rely on it</h2>
         <ul class="notes">
-          <li><h3>Check release times first</h3><p>Portals show times in the visitor's timezone, and timezone conversion assumes UTC. <a href="docs/data-model.html#how-timestamps-behave">Learn how to convert reliably</a>.</p></li>
+          <li><h3>Set a timezone</h3><p>Portals show times in the visitor's timezone. Ask for UTC to get the same result from any machine. <a href="docs/data-model.html#how-timestamps-behave">Learn how timestamps behave</a>.</p></li>
           <li><h3>Some requests are blocked</h3><p>Cloudflare can refuse a request, more often from cloud servers. <a href="docs/scrapers.html#blocked-requests">See what to do about it</a>.</p></li>
           <li><h3>History starts when you do</h3><p>Point-in-time queries use the moment you observed a figure. <a href="docs/operations.html">Run a collector</a> to build up a record.</p></li>
         </ul>
