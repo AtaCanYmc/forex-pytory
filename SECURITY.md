@@ -4,10 +4,10 @@
 
 Only the latest release series receives active security updates and vulnerability patches.
 
-| Version | Supported          |
-| ------- | ------------------ |
-| 0.1.x   | :white_check_mark: |
-| < 0.1.0 | :x:                |
+| Version        | Supported          |
+| -------------- | ------------------ |
+| Latest release | :white_check_mark: |
+| Older releases | :x:                |
 
 ---
 
@@ -23,6 +23,7 @@ Instead, please report vulnerabilities via one of the following private channels
 ### Required Information
 
 When submitting a report, please include:
+
 - A description of the vulnerability and affected components (CLI, SDK, or MCP server).
 - Step-by-step reproduction instructions or a minimal proof of concept.
 - Expected impact and potential exploitation vectors.

@@ -1,7 +1,46 @@
 let ALL_RECORDS = [];
 
-function setStatus(text) {
-  document.getElementById("dataset-status").textContent = text;
+function setStatus(text, isError = false) {
+  const status = document.getElementById("dataset-status");
+  status.textContent = text;
+  status.toggleAttribute("data-error", isError);
+}
+
+function describeManifest(manifest) {
+  const updated = new Date(manifest.generated_at);
+  const when = Number.isNaN(updated.getTime())
+    ? "at an unknown time"
+    : `on ${updated.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}`;
+  const count = manifest.record_count ?? 0;
+  const kind =
+    manifest.dataset_type === "demonstration"
+      ? "Example data, not live figures."
+      : "Collected from the source calendars.";
+  const stale = manifest.stale ? " The last collection failed, so this is older data." : "";
+  return `${kind} ${count} ${count === 1 ? "release" : "releases"}, generated ${when}.${stale}`;
+}
+
+function showDetail(record, row) {
+  document.querySelectorAll("#t-tbody tr").forEach((tr) => tr.removeAttribute("data-selected"));
+  row.setAttribute("data-selected", "");
+  document.getElementById("d-title").textContent = record.event || "Unnamed event";
+  const list = document.getElementById("d-list");
+  list.textContent = "";
+  const fields = [
+    ["Series", record.indicator_id || "Not matched to a known series"],
+    ["Surprise", record.surprise_absolute || "Not available"],
+    ["Direction", record.surprise_directional || "Not defined for this series"],
+    ["Observed", record.observed_at || "Unknown"],
+    ["Event key", record.event_key || "None"],
+  ];
+  for (const [term, value] of fields) {
+    const dt = document.createElement("dt");
+    const dd = document.createElement("dd");
+    dt.textContent = term;
+    dd.textContent = value;
+    list.append(dt, dd);
+  }
+  document.getElementById("t-detail").hidden = false;
 }
 
 function renderRows() {
@@ -10,6 +49,7 @@ function renderRows() {
   const imp = document.getElementById("t-impact").value;
   const tbody = document.getElementById("t-tbody");
   tbody.textContent = "";
+  document.getElementById("t-detail").hidden = true;
 
   const filtered = ALL_RECORDS.filter(
     (r) =>
@@ -24,9 +64,7 @@ function renderRows() {
     const tr = document.createElement("tr");
     const td = document.createElement("td");
     td.colSpan = 8;
-    td.textContent = "No matching events in dataset.";
-    td.style.textAlign = "center";
-    td.style.padding = "24px";
+    td.textContent = ALL_RECORDS.length ? "No releases match these filters." : "No releases to show.";
     tr.appendChild(td);
     tbody.appendChild(tr);
     return;
@@ -34,7 +72,6 @@ function renderRows() {
 
   for (const r of filtered) {
     const tr = document.createElement("tr");
-    tr.style.cursor = "pointer";
     const cells = [
       r.scheduled_time || "n/a",
       r.provider || "n/a",
@@ -47,17 +84,18 @@ function renderRows() {
     ];
     cells.forEach((val, idx) => {
       const td = document.createElement("td");
-      td.textContent = val;
-      if (idx === 0 || idx === 2 || idx >= 5) td.className = "mono-num";
+      if (idx === 3) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "row-button";
+        button.textContent = val;
+        button.addEventListener("click", () => showDetail(r, tr));
+        td.appendChild(button);
+      } else {
+        td.textContent = val;
+      }
       if (idx === 4) td.className = `impact-${val}`;
       tr.appendChild(td);
-    });
-    tr.addEventListener("click", () => {
-      document.getElementById("t-detail").style.display = "block";
-      document.getElementById("d-title").textContent = r.event || "Event";
-      document.getElementById("d-key").textContent = r.indicator_id || "UNRESOLVED";
-      document.getElementById("d-meta").textContent =
-        `Provider: ${r.provider || "n/a"} | Observed: ${r.observed_at || "n/a"} | Surprise: ${r.surprise_absolute || "n/a"}`;
     });
     tbody.appendChild(tr);
   }
@@ -75,12 +113,6 @@ async function loadDataset() {
     if (!dsPath.startsWith("calendar/") || dsPath.includes("..")) {
       throw new Error("Invalid dataset path in manifest");
     }
-    const staleNote = manifest.stale ? " [STALE DATASET]" : "";
-    const outcome = manifest.collection_outcome || "UNKNOWN";
-    setStatus(
-      `Type: ${manifest.dataset_type || "unknown"} | Outcome: ${outcome}${staleNote} | Updated: ${manifest.generated_at || "unknown"} | Records: ${manifest.record_count ?? 0}`
-    );
-
     const cResp = await fetch(`./data/${dsPath}`);
     if (!cResp.ok) throw new Error(`Dataset HTTP ${cResp.status}`);
     const rawBuf = await cResp.arrayBuffer();
@@ -114,9 +146,11 @@ async function loadDataset() {
       opt.textContent = c;
       currSelect.appendChild(opt);
     }
+    setStatus(describeManifest(manifest));
     renderRows();
   } catch (err) {
-    setStatus(`Dataset unavailable: ${err.message}`);
+    ALL_RECORDS = [];
+    setStatus(`The dataset could not be loaded (${err.message}). Reload the page to try again.`, true);
     renderRows();
   }
 }

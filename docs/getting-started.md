@@ -1,82 +1,77 @@
-# Getting Started
+# Getting started
 
-This guide walks through installing `forex-pytory` and setting up your local environment.
+Install the package, fetch a calendar from the terminal, then do the same from Python.
 
----
+## Requirements
 
-## Prerequisites
+Python 3.11.5 or newer. Homebrew installs its own Python.
 
-- **Python**: Version 3.11 or higher.
-- **Git**: Installed and configured.
+## Install
 
----
-
-## Installation
-
-### Via Homebrew (macOS / Linux CLI)
-
-Install the pre-configured CLI and MCP binary via the official tap:
-
-```bash
-brew tap AtaCanYmc/tap
-brew install forex-pytory
-```
-
-### Via pip (Python SDK)
-
-Install the package directly from PyPI:
+### With pip
 
 ```bash
 pip install forex-pytory
 ```
 
-To include development and documentation dependencies:
+Add an extra when you need it:
+
+| Extra | Adds | Install |
+| :--- | :--- | :--- |
+| `mcp` | The `forex-mcp` server | `pip install "forex-pytory[mcp]"` |
+| `parquet` | Parquet export through `pyarrow` | `pip install "forex-pytory[parquet]"` |
+
+### With Homebrew
+
+The formula installs both commands, including the MCP server.
 
 ```bash
-pip install "forex-pytory[dev,docs]"
+brew install atacanymc/tap/forex-pytory
 ```
 
-### From Source (Development)
-
-Clone the repository and install in editable mode:
+### From source
 
 ```bash
 git clone https://github.com/AtaCanYmc/forex-pytory.git
 cd forex-pytory
 python3 -m venv .venv
 source .venv/bin/activate
-pip install -e ".[dev,docs]"
+pip install -e ".[dev,mcp]"
 ```
 
-### Optional Extras
-
-To install development dependencies (testing, linting) and documentation tools:
+## Fetch a calendar in the terminal
 
 ```bash
-# Install with dev and documentation tools
-pip install -e ".[dev,docs]"
+forex-scraper --source forex --format table
 ```
 
-Or use the provided Makefile:
+This prints today's ForexFactory calendar. Narrow it with filters:
 
 ```bash
-make install-dev
+forex-scraper --source forex --currency USD,EUR --impact high --format table
 ```
 
----
+## Fetch a calendar in Python
 
-## Verifying the Installation
+```python
+from datetime import date
 
-After installation, verify that the CLI tool is available in your shell:
+from forex_pytory.core.scraper import filter_events, forex_factory_scraper
 
-```bash
-forex-scraper --help
+today = date.today()
+url = forex_factory_scraper.get_url(day=today.day, month=today.month, year=today.year)
+events = forex_factory_scraper.get_records(url)
+
+for event in filter_events(events, currencies=["USD"], impacts=["high"]):
+    print(event.time, event.event, event.actual, event.forecast)
 ```
 
-You should see output detailing the available flags (`--source`, `--date`, `--format`).
+## If the request fails
 
-To verify the MCP server binary:
+`403 Client Error: Forbidden` means the portal's Cloudflare check rejected the request. It is often temporary: wait a few seconds and run the command again. If it persists, see [Sources](scrapers.md#blocked-requests).
 
-```bash
-forex-mcp --help
-```
+## Next steps
+
+- [Data model and time](data-model.md) explains the fields and how to read timestamps.
+- [Command line](usage/cli.md) covers exports, webhooks and polling.
+- [Python library](usage/library.md) covers async use, caching and backfills.

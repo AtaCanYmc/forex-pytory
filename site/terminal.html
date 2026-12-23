@@ -3,77 +3,83 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Economic Research Terminal — Forex-Pytory</title>
+  <title>Dataset explorer | forex-pytory</title>
+  <meta name="description" content="Browse the static dataset produced by the forex-pytory collector.">
+  <link rel="canonical" href="https://atacanymc.com.tr/forex-pytory/terminal.html">
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400..800&amp;display=swap">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <a class="skip-link" href="#content">Skip to content</a>
   <header class="site-header">
-    <div class="container header-inner">
-      <a href="index.html" class="brand">
-        <img src="favicon.svg" alt="Forex-Pytory" class="brand-icon">
-        <span>forex-pytory</span>
-        <span class="version-pill">Terminal</span>
-      </a>
-      <nav aria-label="Terminal Navigation">
-        <ul class="nav-links">
-          <li><a href="index.html" class="nav-link">Home</a></li>
-          <li><a href="terminal.html" class="nav-link" aria-current="page">Research Terminal</a></li>
-        </ul>
+    <div class="wrap header-inner">
+      <a class="brand" href="index.html"><img src="favicon.svg" alt="" width="26" height="26">forex-pytory</a>
+      <nav class="site-nav" aria-label="Main">
+        <a href="docs/index.html">Docs</a>
+        <a href="terminal.html" aria-current="page">Dataset</a>
+        <a href="https://github.com/AtaCanYmc/forex-pytory">GitHub</a>
       </nav>
     </div>
   </header>
 
-  <main>
-    <section>
-      <div class="container">
-        <p class="section-kicker">Economic Research Terminal</p>
-        <h1 class="section-title">Dataset Explorer</h1>
-        <p id="dataset-status" class="section-subtitle">Loading dataset manifest...</p>
+  <main id="content" class="wrap dataset">
+    <h1>Dataset explorer</h1>
+    <p id="dataset-status" class="dataset-status" role="status">Loading the dataset.</p>
 
-        <div class="filter-bar">
-          <input id="t-search" type="search" class="search-input" placeholder="Search event..." aria-label="Search events">
-          <select id="t-currency" class="filter-select" aria-label="Filter by currency">
-            <option value="ALL">Currency: ALL</option>
-          </select>
-          <select id="t-impact" class="filter-select" aria-label="Filter by impact">
-            <option value="ALL">Impact: ALL</option>
-            <option value="high">high</option>
-            <option value="medium">medium</option>
-            <option value="low">low</option>
-          </select>
-          <button id="t-clear" class="btn-secondary" type="button">Clear</button>
-          <span id="t-count" class="results-meta"></span>
-        </div>
+    <div class="filters">
+      <label>Event name <input id="t-search" type="search" placeholder="CPI" autocomplete="off"></label>
+      <label>Currency <select id="t-currency"><option value="ALL">All</option></select></label>
+      <label>Impact
+        <select id="t-impact">
+          <option value="ALL">All</option>
+          <option value="high">High</option>
+          <option value="medium">Medium</option>
+          <option value="low">Low</option>
+        </select>
+      </label>
+      <button id="t-clear" class="button button-quiet" type="button">Clear filters</button>
+    </div>
 
-        <div class="data-table-wrap">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>Time (UTC)</th>
-                <th>Provider</th>
-                <th>Currency</th>
-                <th>Event</th>
-                <th>Impact</th>
-                <th>Actual</th>
-                <th>Forecast</th>
-                <th>Previous</th>
-              </tr>
-            </thead>
-            <tbody id="t-tbody"></tbody>
-          </table>
-        </div>
+    <p id="t-count" class="visually-hidden" role="status"></p>
+    <div class="table-scroll">
+      <table>
+        <caption class="visually-hidden">Economic releases</caption>
+        <thead>
+          <tr>
+            <th scope="col">Scheduled</th>
+            <th scope="col">Source</th>
+            <th scope="col">Currency</th>
+            <th scope="col">Event</th>
+            <th scope="col">Impact</th>
+            <th scope="col">Actual</th>
+            <th scope="col">Forecast</th>
+            <th scope="col">Previous</th>
+          </tr>
+        </thead>
+        <tbody id="t-tbody"></tbody>
+      </table>
+    </div>
 
-        <div id="t-detail" class="lifecycle-box" style="display:none;" aria-live="polite">
-          <div class="panel-header">
-            <span id="d-title">EVENT DETAIL</span>
-            <span id="d-key" class="demo-badge"></span>
-          </div>
-          <p id="d-meta" class="mono-num" style="font-size:12px;color:var(--text-muted);"></p>
-        </div>
-      </div>
+    <section id="t-detail" class="detail" aria-live="polite" hidden>
+      <h2 id="d-title"></h2>
+      <dl id="d-list"></dl>
     </section>
   </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <p>Not affiliated with ForexFactory, CryptoCraft, EnergyExch or MetalsMine. For information only, not financial advice.</p>
+      <ul>
+        <li><a href="https://pypi.org/project/forex-pytory/">PyPI</a></li>
+        <li><a href="https://github.com/AtaCanYmc/forex-pytory/blob/main/CHANGELOG.md">Changelog</a></li>
+        <li><a href="https://github.com/AtaCanYmc/forex-pytory/blob/main/ROADMAP.md">Roadmap</a></li>
+        <li><a href="https://github.com/AtaCanYmc/forex-pytory/blob/main/LICENSE">Apache 2.0 license</a></li>
+      </ul>
+    </div>
+  </footer>
 
   <script src="terminal.js"></script>
 </body>

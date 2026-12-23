@@ -1,60 +1,54 @@
-# Model Context Protocol (MCP) Server
+# MCP server
 
-`forex-pytory` includes a native `stdio` MCP server (`forex-mcp`) powered by `AsyncCalendarClient`.
+`forex-mcp` lets an AI assistant query the calendars through the [Model Context Protocol](https://modelcontextprotocol.io). It communicates over standard input and output, so the assistant starts it for you.
 
----
+## Connect Claude Desktop
 
-## Exposed Tools & Resources
-
-### Tool: `fetch_economic_events` (or `{PYTORY_MCP_NAMESPACE}_fetch_economic_events`)
-
-| Parameter | Type | Required | Description |
-| :--- | :--- | :--- | :--- |
-| `source` | String | Yes | `forex`, `crypto`, `energy`, or `metals`. |
-| `date` | String | No | Single date in `YYYY-MM-DD` format (default: today). |
-| `start_date` | String | No | Range start date in `YYYY-MM-DD` format (requires `end_date`). |
-| `end_date` | String | No | Range end date in `YYYY-MM-DD` format (requires `start_date`). |
-| `delay` | Number | No | Seconds between consecutive date requests (default: `1.0`). |
-| `timezone` | String | No | Target timezone (`UTC`, `local`, or IANA name). |
-| `currency` | String | No | Comma-separated currency filter (e.g. `USD,EUR`). |
-| `impact` | String | No | Comma-separated impact filter (e.g. `high,medium`). |
-| `keyword` | String | No | Comma-separated event keyword filter (e.g. `CPI,FOMC`). |
-
-### Resource Template: `calendar://{source}/{date}`
-
-Read structured JSON events directly as an MCP resource:
-- `calendar://forex/today`
-- `calendar://crypto/2026-05-20`
-
-### Configurable Namespace
-
-Set `PYTORY_MCP_NAMESPACE` to prefix the tool name and avoid collisions when running multiple MCP servers:
-
-```bash
-PYTORY_MCP_NAMESPACE=ffcal forex-mcp
-```
-
----
-
-## Agent & Automation Templates
-
-### 1. Claude Desktop (`claude_desktop_config.json`)
+Add this to `claude_desktop_config.json`, then restart Claude Desktop. It needs [uv](https://docs.astral.sh/uv/).
 
 ```json
 {
   "mcpServers": {
     "forex-pytory": {
       "command": "uvx",
-      "args": ["forex-pytory", "forex-mcp"],
-      "env": {
-        "PYTORY_MCP_NAMESPACE": "ffcal"
-      }
+      "args": ["--python", "3.12", "--from", "forex-pytory[mcp]", "forex-mcp"]
     }
   }
 }
 ```
 
-### 2. LangChain (`langchain-mcp-adapters`)
+If you installed the package with Homebrew or pip, use the full path to `forex-mcp` as `command`, with empty `args`. Find it with `which forex-mcp`.
+
+Then ask something like "Which high-impact USD releases are due today?"
+
+![Sequence: the assistant calls forex-mcp, which fetches the calendar and returns validated JSON](../images/mcp-sequence.svg)
+
+## Tool: `fetch_economic_events`
+
+| Parameter | Required | Description |
+| :--- | :--- | :--- |
+| `source` | Yes | `forex`, `crypto`, `energy` or `metals`. |
+| `date` | No | One day, as `YYYY-MM-DD`. Defaults to today. |
+| `start_date`, `end_date` | No | An inclusive range. Use both together, without `date`. |
+| `delay` | No | Seconds between days in a range. Defaults to `1.0`. |
+| `timezone` | No | `UTC`, `local` or an IANA name. See [how timestamps behave](../data-model.md#how-timestamps-behave). |
+| `currency` | No | Comma-separated codes, such as `USD,EUR`. |
+| `impact` | No | Comma-separated levels: `high`, `medium`, `low`. |
+| `keyword` | No | Comma-separated words to find in the event name. |
+
+The tool returns a JSON array of [events](../data-model.md). If a fetch fails, it returns a message that starts with `Error scraping data`.
+
+## Resource: `calendar://{source}/{date}`
+
+Reads one day as JSON, for example `calendar://forex/today` or `calendar://crypto/2026-05-20`. Some clients list only the tool, because the server does not yet advertise its resources during the handshake.
+
+## Avoid name clashes
+
+Set `PYTORY_MCP_NAMESPACE` to prefix the tool name when you run several servers. With `ffcal`, the tool becomes `ffcal_fetch_economic_events`.
+
+## Use it from LangChain
+
+Install `langchain-mcp-adapters` alongside the `mcp` extra.
 
 ```python
 import asyncio
@@ -79,10 +73,21 @@ async def main():
 asyncio.run(main())
 ```
 
-### 3. n8n Workflow (MCP Client Node)
+## Use it from n8n
 
-Configure an **MCP Client** node with `stdio` transport:
-- **Command**: `forex-mcp`
-- **Environment**: `PYTORY_MCP_NAMESPACE=ffcal`
-- **Tool**: `ffcal_fetch_economic_events`
-- **Arguments**: `{"source": "forex", "impact": "high", "timezone": "UTC"}`
+Add an MCP Client node that supports standard input and output, and set:
+
+| Setting | Value |
+| :--- | :--- |
+| Command | `forex-mcp` |
+| Environment | `PYTORY_MCP_NAMESPACE=ffcal` |
+| Tool | `ffcal_fetch_economic_events` |
+| Arguments | `{"source": "forex", "impact": "high"}` |
+
+## Test the server by hand
+
+`forex-mcp` has no `--help` output. Started in a terminal, it waits silently for a client. To explore it, use the MCP Inspector:
+
+```bash
+npx @modelcontextprotocol/inspector forex-mcp
+```

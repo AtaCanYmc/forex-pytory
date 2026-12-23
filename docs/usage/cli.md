@@ -1,73 +1,80 @@
-# Command Line Interface (CLI)
+# Command line
 
-The `forex-scraper` utility provides terminal access to all supported economic calendars.
-
----
-
-## Command Syntax
+`forex-scraper` fetches one calendar, filters it, and prints, exports or forwards the result.
 
 ```bash
-forex-scraper [--source SOURCE] [--date DATE | --start-date START --end-date END] [--delay SECONDS] [--timezone TZ] [--format FORMAT]
+forex-scraper --source forex --currency USD,EUR --impact high --format table
 ```
 
----
+![Terminal recording: filtering events and exporting them to SQLite, on example data](../images/demos/cli-demo.gif)
 
-## Options & Arguments
+## Options
 
-| Flag | Type | Allowed Values | Default | Description |
-| :--- | :--- | :--- | :--- | :--- |
-| `--source` | String | `forex`, `crypto`, `energy`, `metals` | `forex` | Financial market calendar to query. |
-| `--date` | String | `YYYY-MM-DD` | Today | Specific calendar date to query. |
-| `--start-date` | String | `YYYY-MM-DD` | `None` | Start date for historical range scraping (requires `--end-date`). |
-| `--end-date` | String | `YYYY-MM-DD` | `None` | End date for historical range scraping (requires `--start-date`). |
-| `--delay` | Float | `>= 0` | `1.0` | Delay in seconds between consecutive date requests. |
-| `--timezone` | String | `UTC`, `local`, IANA name | `None` | Normalize event timestamps into the target timezone. |
-| `--currency` | String | Comma-separated codes | `None` | Filter events by currency (e.g. `USD,EUR`). |
-| `--impact` | String | `high`, `medium`, `low`, `holiday` | `None` | Filter events by impact level. |
-| `--keyword` | String | Comma-separated terms | `None` | Filter events by keyword in event title. |
-| `--webhook-url` | String | HTTP/HTTPS URL | `None` | Push filtered events to a webhook endpoint. |
-| `--webhook-provider` | String | `generic`, `slack`, `discord`, `telegram` | `generic` | Webhook payload format. |
-| `--telegram-chat-id` | String | Chat ID | `None` | Telegram `chat_id` for `telegram` provider. |
-| `--output` | String | File path | `None` | Export events to `csv`, `parquet`, or `sqlite`. |
-| `--export-format` | String | `csv`, `parquet`, `sqlite` | Inferred | Explicit export format override. |
-| `--watch` | Flag | N/A | `False` | Poll continuously and dispatch webhook alerts on diffs. |
-| `--interval` | Float | `> 0` | `60.0` | Polling interval in seconds when `--watch` is enabled. |
-| `--format` | String | `json`, `table` | `json` | Output formatting style. |
-| `-h`, `--help` | Flag | N/A | N/A | Print command line help and options. |
+### Choose what to fetch
 
----
+| Flag | Default | Description |
+| :--- | :--- | :--- |
+| `--source` | `forex` | `forex`, `crypto`, `energy` or `metals`. |
+| `--date` | Today | One day, as `YYYY-MM-DD`. |
+| `--start-date`, `--end-date` | None | An inclusive range. Use both together, without `--date`. |
+| `--delay` | `1.0` | Seconds to wait between days in a range. |
+| `--timezone` | None | `UTC`, `local` or an IANA name. Read [how timestamps behave](../data-model.md#how-timestamps-behave) first. |
 
-## Usage Examples
+### Filter
 
-### 1. Color-Coded Table View
+| Flag | Default | Description |
+| :--- | :--- | :--- |
+| `--currency` | None | Comma-separated codes, such as `USD,EUR`. |
+| `--impact` | None | Comma-separated levels: `high`, `medium`, `low`. |
+| `--keyword` | None | Comma-separated words to find in the event name. |
 
-Render high, medium, and low impact events with distinct terminal colors powered by `Rich`:
+An event must pass every filter you set. Within one filter, any value may match.
+
+### Output
+
+| Flag | Default | Description |
+| :--- | :--- | :--- |
+| `--format` | `json` | `json` or `table`, printed to the terminal. |
+| `--output` | None | Also write a `.csv`, `.parquet` or `.sqlite` file. |
+| `--export-format` | From the file name | `csv`, `parquet` or `sqlite`. |
+
+### Send alerts
+
+| Flag | Default | Description |
+| :--- | :--- | :--- |
+| `--webhook-url` | None | Where to send the filtered events. |
+| `--webhook-provider` | `generic` | `generic`, `slack`, `discord` or `telegram`. |
+| `--telegram-chat-id` | None | Chat to post to, for `telegram`. |
+| `--watch` | Off | Keep polling, and alert only when a figure changes. |
+| `--interval` | `60.0` | Seconds between polls with `--watch`. |
+
+## Examples
+
+### Pipe JSON into jq
 
 ```bash
-forex-scraper --source forex --format table
+forex-scraper --source crypto | jq '.[] | select(.Impact == "high") | .Event'
 ```
 
-### 2. JSON Output for Pipelines
-
-Output raw JSON to standard output, suitable for redirection or piping into `jq`:
+### Save a date range to SQLite
 
 ```bash
-forex-scraper --source crypto --format json | jq '.[] | select(.impact == "high")'
+forex-scraper --start-date 2026-09-14 --end-date 2026-09-16 --delay 1.5 --output out/forex.sqlite
 ```
 
-### 3. Historical Date & Range Scraping
+Running it again updates changed figures and does not duplicate events. Parquet needs the `parquet` extra.
 
-Fetch calendar data for a specific historical date or a date range with rate-limit throttling:
+### Alert Slack when a figure is published
 
 ```bash
-forex-scraper --source energy --date 2026-09-15 --format table
-forex-scraper --source forex --start-date 2026-09-14 --end-date 2026-09-16 --delay 1.5 --timezone UTC --format table
+forex-scraper --currency USD --impact high --watch --interval 60 \
+  --webhook-provider slack --webhook-url "$SLACK_WEBHOOK_URL"
 ```
 
-### 4. Timezone Localization
+The first poll sets a baseline. Later polls send an alert when an actual figure appears or a previous figure is revised. `--watch` does not use `--output`, and it stops if a fetch fails, so run it under a process manager.
 
-Normalize timestamps into `UTC`, `local`, or any IANA timezone:
+Webhook addresses that resolve to private or loopback networks are refused.
 
-```bash
-forex-scraper --source forex --timezone America/New_York --format table
-```
+## Exit codes
+
+`0` means success, including when no events match. `1` means a failed fetch, a failed webhook or an invalid date. `2` means an unknown flag or value.

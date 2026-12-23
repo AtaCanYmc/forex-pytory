@@ -15,12 +15,14 @@ Thank you for your interest in contributing. Please adhere to the following guid
 ## Development Setup
 
 1. Clone your fork of the repository:
+
    ```bash
    git clone https://github.com/AtaCanYmc/forex-pytory.git
    cd forex-pytory
    ```
 
 2. Set up the development environment using `uv` (recommended) or `venv`:
+
    ```bash
    # Using uv
    uv sync --all-extras
@@ -52,6 +54,7 @@ This repository strictly enforces [Conventional Commits](https://www.conventiona
 Format: `<type>(<scope>): <subject>`
 
 Allowed types:
+
 - `feat`: New feature or capability
 - `fix`: Bug fix
 - `docs`: Documentation changes
@@ -60,6 +63,7 @@ Allowed types:
 - `chore`: Tooling, build configuration, or dependency updates
 
 Examples:
+
 - `feat(scraper): add custom timezone offset handling`
 - `fix(cli): correct error code on invalid date input`
 - `docs(readme): add docker fast-path instructions`
@@ -71,16 +75,13 @@ Examples:
 All pull requests must pass local verification before submission:
 
 ```bash
-# Run all linters (flake8, black check, mypy)
-make lint
+# Run every CI check: flake8, black, mypy, pytest, bandit and pip-audit
+make check
 
 # Automatically format code with Black
 make format
 
-# Run test suite with pytest
-make test
-
-# Verify documentation builds cleanly without broken references
+# Build the documentation website; fails on broken links
 make docs-build
 ```
 

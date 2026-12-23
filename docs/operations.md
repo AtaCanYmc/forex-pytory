@@ -1,8 +1,8 @@
-# Data Collection & Operations
+# Running a collector
 
-## Local Persistent Collector
+`scripts/generate_web_data.py` collects calendars on a schedule, stores every observation in SQLite, and writes a static JSON dataset. It ships with the repository, not the PyPI package.
 
-Use `scripts/generate_web_data.py` with `--db-path` for durable local SQLite persistence and static JSON dataset generation:
+## Collect
 
 ```bash
 python scripts/generate_web_data.py \
@@ -11,19 +11,34 @@ python scripts/generate_web_data.py \
   --output-dir site/data
 ```
 
-- **Advisory Locking**: Uses `fcntl.flock` on `<db_path>.lock` (POSIX: macOS, Linux, Raspberry Pi) covering the entire collection, SQLite persistence, dataset write, manifest write, and retention cleanup lifecycle.
-- **Manifest Commit Point**: `site/data/manifest.json` is written atomically after `site/data/calendar/events-<generation_id>.json` and includes `dataset_checksum` (SHA-256), `collection_outcome` (`SUCCESS`, `PARTIAL_SUCCESS`, `FAILED`, `DISABLED`, `INVALID_CONFIGURATION`), and `last_successful_collection`.
-- **GitHub Actions Limitation**: `actions/cache@v4` in `.github/workflows/collect-data.yml` is **best-effort only** (evictable, not durable storage), and live provider collection is disabled by default (`PYTORY_ENABLED_PROVIDERS=""`).
+Pass several providers as a comma-separated list. Use `--demo` to write the example dataset without network access.
 
----
+A lock file next to the database stops two runs from overlapping. It relies on `fcntl`, so the collector runs on macOS and Linux but not on Windows.
 
-## SQLite WAL Backup & Restore
+## Dataset files
 
-Use SQLite's online backup API to safely back up a WAL-mode database:
+Each run writes `calendar/events-<generation_id>.json`, then replaces `manifest.json`. Because the manifest is written last, a reader never sees a half-finished dataset.
+
+| Manifest field | Use |
+| :--- | :--- |
+| `dataset_path` | The data file to read. |
+| `dataset_checksum` | SHA-256 of that file. |
+| `record_count` | Expected number of records. |
+| `collection_outcome` | `SUCCESS`, `PARTIAL_SUCCESS`, `FAILED`, `DISABLED` or `INVALID_CONFIGURATION`. |
+| `stale` | `true` when the last run failed and older data is still being served. |
+| `last_successful_collection` | When the data was last refreshed. |
+
+## GitHub Actions
+
+`.github/workflows/collect-data.yml` runs hourly, but live collection is off unless you start it by hand with a provider list. Its SQLite cache can be evicted at any time. Run the collector on your own machine if the history matters.
+
+## Back up and restore
+
+The database uses write-ahead logging, so copying the file directly can miss recent writes. Use SQLite's backup command:
 
 ```bash
 sqlite3 data/history.sqlite ".backup data/history.backup.sqlite"
 sqlite3 data/history.backup.sqlite "PRAGMA integrity_check;"
 ```
 
-To restore, stop the collector and replace `data/history.sqlite` with the verified backup.
+To restore, stop the collector, delete `history.sqlite-wal` and `history.sqlite-shm` if they exist, and replace `history.sqlite` with the checked backup.

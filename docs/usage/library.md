@@ -1,46 +1,28 @@
-# Python SDK Usage
+# Python library
 
-![forex-pytory Developer CLI Demonstration](../images/demos/developer-demo.gif)
+Import a source, build a URL, and read typed events.
 
-`forex-pytory` can be imported into Python projects, automated trading pipelines, and analytical notebooks.
+![Terminal recording: the command line options](../images/demos/developer-demo.gif)
 
----
-
-## Basic Scraping Workflow
-
-Every market has a dedicated scraper module under `forex_pytory.core.scraper`:
+## Fetch one day
 
 ```python
-from datetime import datetime
-from forex_pytory.core.scraper import (
-    forex_factory_scraper,
-    crypto_craft_scraper,
-    energy_exch_scraper,
-    metals_mine_scraper,
-)
+from forex_pytory.core.scraper import forex_factory_scraper
 
-# 1. Choose date
-now = datetime.now()
+url = forex_factory_scraper.get_url(day=15, month=9, year=2026)
+events = forex_factory_scraper.get_records(url)
 
-# 2. Build target URL
-url = forex_factory_scraper.get_url(day=now.day, month=now.month, year=now.year, timeline="day")
-
-# 3. Fetch and parse records (with optional timezone localization)
-events = forex_factory_scraper.get_records(url, timezone="UTC")
-
-# 4. Iterate over typed EconomicEvent objects
 for event in events:
-    print(f"[{event.time}] {event.currency} - {event.event} (Impact: {event.impact})")
+    print(event.time, event.currency, event.event, event.impact)
 ```
 
----
+The other sources are `crypto_craft_scraper`, `energy_exch_scraper` and `metals_mine_scraper`. Each returns a list of [`EconomicEvent`](../data-model.md).
 
-## Historical Date Range Scraping
-
-Use `get_records_range()` to scrape consecutive dates with automatic rate-limit throttling:
+## Fetch a date range
 
 ```python
 from datetime import date
+
 from forex_pytory.core.scraper import forex_factory_scraper, get_records_range
 
 events = get_records_range(
@@ -48,57 +30,56 @@ events = get_records_range(
     start_date=date(2026, 9, 14),
     end_date=date(2026, 9, 16),
     delay=1.0,
-    timezone="Europe/Istanbul",
 )
 ```
 
----
+Both dates are included. `delay` is the wait between days, in seconds.
 
-## Async SDK (`AsyncCalendarClient`)
+## Filter events
 
-Use `AsyncCalendarClient` for non-blocking `asyncio` calendar queries:
+```python
+from forex_pytory.core.scraper import filter_events
+
+major = filter_events(events, currencies=["USD", "EUR"], impacts=["high"], keywords=["CPI"])
+```
+
+## Use it with asyncio
+
+`AsyncCalendarClient` runs requests in worker threads, so your event loop stays free.
 
 ```python
 import asyncio
-from datetime import date
+
 from forex_pytory.core.scraper import AsyncCalendarClient
 
 
 async def main():
     client = AsyncCalendarClient(max_concurrency=4)
-    events = await client.get_records(source="forex", timezone="UTC")
-    range_events = await client.get_records_range(
-        source="crypto",
-        start_date=date(2026, 9, 14),
-        end_date=date(2026, 9, 16),
-        delay=1.0,
-        timezone="local",
+    forex, crypto = await asyncio.gather(
+        client.get_records(source="forex", impacts=["high"]),
+        client.get_records(source="crypto"),
     )
-    print(f"Today: {len(events)}, Range: {len(range_events)}")
+    print(len(forex), len(crypto))
 
 
 asyncio.run(main())
 ```
 
----
+`client.get_records_range()` takes the same dates and delay as the function above.
 
-## TTL Response Caching
-
-Pass `cache_ttl` (and optional `cache_dir` for disk persistence) to `AsyncCalendarClient` to avoid redundant portal requests:
+## Cache responses
 
 ```python
 from pathlib import Path
-from forex_pytory.core.scraper import AsyncCalendarClient
 
 client = AsyncCalendarClient(cache_ttl=300, cache_dir=Path(".cache/forex"))
-# Inspect cache metrics: client._cache.stats() -> {"hits": ..., "misses": ..., "evictions": ..., "expired": ..., "size": ...}
 ```
 
----
+`cache_ttl` is in seconds. Leave out `cache_dir` to cache in memory only.
 
-## Export & Storage Adapters (CSV, Parquet, SQLite)
+## Export
 
-Use `export_events()` to persist scraped `EconomicEvent` lists for quantitative backtesting:
+The format follows the file name. Parquet needs the `parquet` extra.
 
 ```python
 from forex_pytory.core.export import export_events
@@ -108,36 +89,21 @@ export_events(events, "out/events.parquet")
 export_events(events, "out/events.sqlite")
 ```
 
----
-
-## Scheduled Daemon & Diff Alerts
-
-Use `poll_and_notify()` to poll for newly released `Actual` values or revised `Previous` figures and dispatch webhook alerts:
+SQLite export keeps [a history of revisions](../intelligence.md#store-observations). For pandas:
 
 ```python
-import asyncio
-from forex_pytory.core.daemon import poll_and_notify
+import pandas as pd
 
-asyncio.run(
-    poll_and_notify(
-        source="forex",
-        currencies=["USD", "EUR"],
-        impacts=["high"],
-        webhook_url="https://hooks.slack.com/services/T00/B00/XXX",
-        webhook_provider="slack",
-        interval_seconds=60.0,
-    )
-)
+frame = pd.DataFrame([event.model_dump() for event in events])
 ```
 
----
+## Backfill a long range
 
-## Resumable Backfill Engine
-
-Use `run_backfill()` to ingest historical date ranges into SQLite with automatic checkpointing (`backfill_jobs`), revision snapshots (`event_snapshots`), and cancellation support:
+`run_backfill()` saves progress after each day. If it stops, call it again with the same arguments to continue.
 
 ```python
 from datetime import date
+
 from forex_pytory.core.backfill import run_backfill
 from forex_pytory.core.scraper import forex_factory_scraper
 
@@ -147,66 +113,51 @@ result = run_backfill(
     start_date=date(2025, 1, 6),
     end_date=date(2025, 1, 10),
     db_path="out/history.sqlite",
-    delay=1.0,
-    timezone="UTC",
+    on_progress=lambda day, done, total: print(day, f"{done}/{total}"),
+)
+print(result["status"], result["processed"])
+```
+
+Pass a `threading.Event` as `cancel_event` to stop it cleanly between days.
+
+## Send alerts
+
+`poll_and_notify()` checks a calendar on an interval and posts to a webhook when an actual figure appears or a previous figure is revised.
+
+```python
+import asyncio
+import os
+
+from forex_pytory.core.daemon import poll_and_notify
+
+asyncio.run(
+    poll_and_notify(
+        source="forex",
+        currencies=["USD", "EUR"],
+        impacts=["high"],
+        webhook_url=os.environ["SLACK_WEBHOOK_URL"],
+        webhook_provider="slack",
+        interval_seconds=60.0,
+    )
 )
 ```
 
----
+It runs until cancelled, unless you set `max_iterations`.
 
-## Economic Value Normalization & Surprise
+## Handle errors
 
-Use `parse_economic_value()` and `compute_surprise()` for `Decimal`-backed financial value parsing and surprise calculation:
-
-```python
-from forex_pytory.core.surprise import compute_surprise, parse_economic_value
-
-val = parse_economic_value("-250K")  # Decimal('-250'), unit='K', status='ok'
-surprise = compute_surprise("0.4%", "0.2%", higher_is_better=True)
-print(surprise.absolute, surprise.relative, surprise.directional)
-```
-
----
-
-## EconomicEvent Data Model
-
-Each event returned by `get_records()` is an instance of the `EconomicEvent` Pydantic model:
-
-```python
-from pydantic import BaseModel, Field
-from typing import Optional
-
-class EconomicEvent(BaseModel):
-    id: Optional[str] = Field(default=None, alias="ID")
-    time: Optional[str] = Field(default=None, alias="Time")
-    currency: Optional[str] = Field(default=None, alias="Currency")
-    event: Optional[str] = Field(default=None, alias="Event")
-    forecast: Optional[str] = Field(default=None, alias="Forecast")
-    actual: Optional[str] = Field(default=None, alias="Actual")
-    previous: Optional[str] = Field(default=None, alias="Previous")
-    impact: Optional[str] = Field(default=None, alias="Impact")
-```
-
-### Exporting to Pandas DataFrame
-
-Because `EconomicEvent` is a standard Pydantic model, converting scraped results to a Pandas DataFrame requires a single line:
-
-```python
-import pandas as pd
-
-df = pd.DataFrame([e.model_dump(by_alias=True) for e in events])
-print(df.head())
-```
-
----
-
-## Error Handling
-
-When scraping remote endpoints, handle network exceptions and parse errors cleanly:
+| Exception | Raised when |
+| :--- | :--- |
+| `RuntimeError` | The page could not be fetched after retries, or was blocked. |
+| `ValueError` | The page had no calendar, or an argument such as the timezone was invalid. |
 
 ```python
 try:
     events = forex_factory_scraper.get_records(url)
-except Exception as exc:
-    print(f"Failed to scrape calendar: {exc}")
+except RuntimeError as exc:
+    print(f"Could not reach the calendar: {exc}")
+except ValueError as exc:
+    print(f"Could not read the calendar: {exc}")
 ```
+
+A single row that cannot be parsed is logged and skipped, so the other events still come back.

@@ -50,11 +50,11 @@ security: ## Run security audits with Bandit and pip-audit
 	$(PYTHON) -m bandit -r src/
 	$(PYTHON) -m pip_audit
 
-docs-serve: ## Start local static documentation server
-	$(PYTHON) -m http.server 8000 --directory site
+docs-build: ## Build docs/ into site/docs/ and check every link
+	$(PYTHON) scripts/build_docs.py
 
-docs-build: ## Verify static documentation site assets
-	@for f in index.html style.css app.js; do test -f site/$$f || { echo "Missing site/$$f"; exit 1; }; done; echo "Static documentation site assets verified in site/."
+docs-serve: docs-build ## Build and serve the website on port 8000
+	$(PYTHON) -m http.server 8000 --bind 127.0.0.1 --directory site
 
 demo-cli: ## Render CLI showcase demo with VHS
 	vhs demos/cli.tape
