@@ -26,26 +26,16 @@ Figures stay as text, exactly as the portal prints them: `0.3%`, `227K`, `49.3`.
 
 ## How timestamps behave
 
-Check timestamps against a known release before you schedule or trade on them.
+Set a timezone whenever you store, compare or schedule on release times.
 
 - The portals show times in the visitor's timezone, which they infer from the request. A machine in Istanbul and a server in Virginia can receive different clock times for the same release.
-- Without a timezone option, `time` holds that clock time unchanged.
-- With `--timezone` or `timezone=`, the package treats the portal's clock time as UTC and converts from there. The result is correct only when the portal served your request in UTC.
+- With `--timezone` or `timezone=`, the package reads the zone stated on the page and converts from it. US CPI, released at 08:30 in New York, returns `13:30` in winter for `UTC` wherever you run it.
+- Without a timezone option, `time` holds the portal's clock time unchanged, so the result depends on your connection.
 
-For example, US CPI is released at 08:30 in New York. Fetched from a UTC+3 connection, it arrives as `16:30`. Asking for `UTC` still returns `16:30`, although the correct value is `13:30`.
+All-day events are recorded at `00:00` on their calendar date and are never shifted. Tentative events have no time of their own and take the time of the row above them.
 
-### Convert reliably
+If the page does not state its zone, or the zone you ask for is invalid, the request fails with a `ValueError`. It does not return a guess.
 
-Fetch without a timezone option, find the offset your connection receives by checking one release you know, then convert:
+### Data collected with version 0.5.0 or earlier
 
-```python
-from datetime import datetime
-from zoneinfo import ZoneInfo
-
-PORTAL_TZ = ZoneInfo("Europe/Istanbul")  # what the portal served to this machine
-
-local = datetime.strptime(event.time, "%d/%m/%Y %H:%M").replace(tzinfo=PORTAL_TZ)
-print(local.astimezone(ZoneInfo("UTC")))
-```
-
-All-day events are recorded at `00:00`.
+Those versions treated the portal's clock time as UTC, so stored times are wrong unless the portal served your request in UTC. Collect the affected dates again to correct them. Events are updated in place, and the change is recorded as a new snapshot. `run_backfill()` skips a range it has already completed, so use a new database for that.

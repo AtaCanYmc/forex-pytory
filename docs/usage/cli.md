@@ -18,7 +18,7 @@ forex-scraper --source forex --currency USD,EUR --impact high --format table
 | `--date` | Today | One day, as `YYYY-MM-DD`. |
 | `--start-date`, `--end-date` | None | An inclusive range. Use both together, without `--date`. |
 | `--delay` | `1.0` | Seconds to wait between days in a range. |
-| `--timezone` | None | `UTC`, `local` or an IANA name. Read [how timestamps behave](../data-model.md#how-timestamps-behave) first. |
+| `--timezone` | None | `UTC`, `local` or an IANA name. Without it, times depend on your connection. See [how timestamps behave](../data-model.md#how-timestamps-behave). |
 
 ### Filter
 

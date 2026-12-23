@@ -2,6 +2,7 @@ import logging
 import re
 import os
 from datetime import datetime
+from zoneinfo import ZoneInfo
 from bs4 import BeautifulSoup
 
 from ._constants import BASE_MONTH_NUMBERS
@@ -22,6 +23,22 @@ FORECAST_CLASS = os.getenv("PYTORY_FORECAST_CLASS", "calendar__forecast")
 IMPACT_CLASS = os.getenv("PYTORY_IMPACT_CLASS", "calendar__impact")
 EVENT_CLASS = os.getenv("PYTORY_EVENT_CLASS", "calendar__event")
 ROW_ID_ATTR = os.getenv("PYTORY_ROW_ID_ATTR", "data-event-id")
+
+_SOURCE_TZ_RE = re.compile(r"Calendar Time Zone:\s*([A-Za-z0-9_+\-/]+)")
+
+
+def _find_source_timezone(soup):
+    """Return the timezone name the portal states it rendered the page in.
+
+    Portals localize times per visitor, so the zone cannot be assumed.
+    Raises ValueError if the page does not state one.
+    """
+    match = _SOURCE_TZ_RE.search(soup.get_text(" "))
+    if match is None:
+        raise ValueError(
+            "Cannot convert timezone: the page does not state its calendar time zone"
+        )
+    return match.group(1)
 
 
 def _find_table(soup):
@@ -295,7 +312,9 @@ def _normalize_impact_value(node):
     return "n/a"
 
 
-def _parse_row_to_record(row, base_day, base_month, base_year, dt, timezone=None):
+def _parse_row_to_record(
+    row, base_day, base_month, base_year, dt, timezone=None, source_tz=None
+):
     """Parse a single table row into a record dict or return None to skip.
     Args:
     dt: current rolling datetime used by to_24h
@@ -322,6 +341,12 @@ def _parse_row_to_record(row, base_day, base_month, base_year, dt, timezone=None
     except Exception:
         logger.exception("Failed to parse time for row")
         return None, dt
+
+    # Rows without their own time inherit dt. Only clock times get a zone, so an
+    # all-day event stays naive and keeps its calendar date.
+    if source_tz and local_dt is not dt and "day" not in time_text.lower():
+        local_dt = local_dt.replace(tzinfo=ZoneInfo(source_tz))
+    output_dt = normalize_timezone(local_dt, timezone) if local_dt.tzinfo else local_dt
 
     # --------------- [Currency] ---------------
     curr_cell = _find_cell_with_class(cells, CURRENCY_CLASS)
@@ -352,7 +377,7 @@ def _parse_row_to_record(row, base_day, base_month, base_year, dt, timezone=None
 
     record = {
         "ID": row_id,
-        "Time": date_to_string(normalize_timezone(local_dt, timezone)),
+        "Time": date_to_string(output_dt),
         "Currency": curr,
         "Event": name,
         "Forecast": forecast,
@@ -381,12 +406,20 @@ def parse_calendar_from_html(html, url, timezone=None):
     day, month, year = _extract_start_date(start_row, url, table)
     dt = datetime.now()
 
+    source_tz = None
+    if timezone is not None:
+        source_tz = _find_source_timezone(soup)
+        # Row errors are skipped below, so reject an invalid zone here.
+        normalize_timezone(dt, timezone, source_tz=source_tz)
+
     table_body = table.find("tbody")
     rows = table_body.find_all("tr") if table_body else table.find_all("tr")
     recs = []
     for row in rows:
         try:
-            rec, dt = _parse_row_to_record(row, day, month, year, dt, timezone=timezone)
+            rec, dt = _parse_row_to_record(
+                row, day, month, year, dt, timezone=timezone, source_tz=source_tz
+            )
             if not rec:
                 continue
             recs.append(rec)

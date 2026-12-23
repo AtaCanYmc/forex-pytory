@@ -39,6 +39,7 @@ SAMPLE_HTML = """
       </tr>
     </tbody>
   </table>
+  <div>Calendar Time Zone: UTC (GMT +0)</div>
 </body>
 </html>
 """
