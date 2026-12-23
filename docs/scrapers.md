@@ -1,37 +1,43 @@
-# Supported Markets & Scrapers
+# Sources
 
-`forex-pytory` unifies access across four major financial portals operated under the ForexFactory umbrella.
+The four calendars share one page structure, so they share one parser and return the same [data model](data-model.md).
 
----
-
-## Market Endpoints
-
-| Market | Source Domain | Scraper Module | Default Currency Filter |
+| Source | Portal | Covers | Module in `forex_pytory.core.scraper` |
 | :--- | :--- | :--- | :--- |
-| **Forex** | `forexfactory.com` | `forex_pytory.core.scraper.forex_factory_scraper` | Global fiat pairs (USD, EUR, GBP, JPY, CAD, AUD, NZD, CHF) |
-| **Crypto** | `cryptocraft.com` | `forex_pytory.core.scraper.crypto_craft_scraper` | Major cryptocurrency assets (BTC, ETH, SOL, etc.) |
-| **Energy** | `energyexch.com` | `forex_pytory.core.scraper.energy_exch_scraper` | Oil, natural gas, gasoline, and power releases |
-| **Metals** | `metalsmine.com` | `forex_pytory.core.scraper.metals_mine_scraper` | Gold, silver, copper, platinum releases |
+| `forex` | [ForexFactory](https://www.forexfactory.com/calendar) | Major economies and currencies | `forex_factory_scraper` |
+| `crypto` | [CryptoCraft](https://www.cryptocraft.com/calendar) | Crypto assets | `crypto_craft_scraper` |
+| `energy` | [EnergyExch](https://www.energyexch.com/calendar) | Oil, gas and power | `energy_exch_scraper` |
+| `metals` | [MetalsMine](https://www.metalsmine.com/calendar) | Gold, silver and industrial metals | `metals_mine_scraper` |
 
----
+## Build a URL
 
-## URL Generation Mechanics
-
-Each scraper module contains a `get_url()` function that constructs valid portal URLs based on calendar parameters:
+Every module has `get_url()` and `get_records()`:
 
 ```python
-def get_url(day: int, month: int, year: int, timeline: str = "day") -> str
+from forex_pytory.core.scraper import forex_factory_scraper
+
+url = forex_factory_scraper.get_url(day=15, month=9, year=2026, timeline="day")
+events = forex_factory_scraper.get_records(url)
 ```
 
-Supported timeline arguments:
-- `day`: Single calendar day.
-- `week`: Full calendar week containing the specified date.
-- `month`: Full calendar month containing the specified date.
+`timeline` also builds `week` and `month` URLs, but the parser reads a single start date per page. To cover several days, use [`get_records_range()`](usage/library.md#fetch-a-date-range), which requests one day at a time.
 
----
+## Retries
 
-## Anti-Bot & Network Caveats
+A request is retried up to three times on network errors and on HTTP 429, 500, 502, 503 and 504. The wait grows with each attempt and follows `Retry-After`, up to 60 seconds. Other 4xx responses fail at once.
 
-- **Cloudflare Session**: Scrapers instantiate a `cloudscraper` session with browser user-agent spoofing to satisfy Cloudflare challenge responses.
-- **Rate Limits**: Excessive parallel requests against these domains may result in HTTP 429 or temporary IP throttling. Space recurring polling intervals appropriately.
-- **Timezone Offsets**: Portal timestamps correspond to session cookie settings. By default, unauthenticated scrapes return Eastern Time (EST/EDT).
+## Blocked requests
+
+Requests go through `cloudscraper`, which handles some Cloudflare checks but not all. A `403 Forbidden` is not retried. When you see one:
+
+- Wait and try again. Blocks are often brief.
+- Lower your request rate: raise `--delay`, or [cache responses](usage/library.md#cache-responses).
+- Expect more blocks from cloud and CI addresses than from a home connection.
+
+## Use the portals responsibly
+
+This project is not affiliated with the portals. Read their terms before you collect or republish data, keep request rates low, and see the [disclaimer](https://github.com/AtaCanYmc/forex-pytory/blob/main/DISCLAIMER.md).
+
+## When a portal changes its markup
+
+Override the CSS classes with environment variables while you wait for a fix: `PYTORY_TIME_CLASS`, `PYTORY_CURRENCY_CLASS`, `PYTORY_EVENT_CLASS`, `PYTORY_IMPACT_CLASS`, `PYTORY_FORECAST_CLASS`, `PYTORY_ACTUAL_CLASS`, `PYTORY_PREVIOUS_CLASS` and `PYTORY_ROW_ID_ATTR`.

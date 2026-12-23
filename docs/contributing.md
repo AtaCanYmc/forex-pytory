@@ -1,79 +1,46 @@
 # Contributing
 
-Contributions to `forex-pytory` are welcome. Please adhere to the following workflow to ensure code quality, deterministic releases, and repository stability.
+The full policy is in [CONTRIBUTING.md](https://github.com/AtaCanYmc/forex-pytory/blob/main/CONTRIBUTING.md). This page covers the day-to-day commands.
 
-For full governance specifications, refer to [CONTRIBUTING.md](https://github.com/AtaCanYmc/forex-pytory/blob/main/CONTRIBUTING.md).
-
----
-
-## Development Setup
-
-1. Fork and clone the repository.
-2. Set up the development environment using `uv` (recommended) or `venv`:
-   ```bash
-   # Using uv
-   uv sync --all-extras
-
-   # Or using Python venv
-   python3 -m venv .venv
-   source .venv/bin/activate
-   make install-dev
-   ```
-
----
-
-## Commit Message Format
-
-This repository enforces [Conventional Commits](https://www.conventionalcommits.org/):
-
-- `feat`: New features or capabilities.
-- `fix`: Bug fixes.
-- `docs`: Documentation updates.
-- `refactor`: Internal code refinements.
-- `test`: Adding or updating test cases.
-- `chore`: Tooling, CI, or dependency updates.
-
----
-
-## Code Quality Standards
-
-Before submitting a pull request, verify that all linters and tests pass:
+## Set up
 
 ```bash
-# Run flake8, black check, and mypy
-make lint
-
-# Run unit tests
-make test
+uv sync --all-extras
 ```
 
-To automatically format code to project standards:
+Or with `venv`:
 
 ```bash
-make format
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -e ".[dev,mcp,docs]"
 ```
 
----
+## Check your change
 
-## Documentation
+`make check` runs everything CI runs:
 
-When updating documentation files in `docs/`:
+| Command | Runs |
+| :--- | :--- |
+| `make lint` | Flake8 |
+| `make format-check` | Black, without changing files |
+| `make typecheck` | Mypy |
+| `make test` | Pytest with coverage |
+| `make security` | Bandit and pip-audit |
 
-1. Preview changes in real time:
-   ```bash
-   make docs-serve
-   ```
-2. Validate links and build output with strict validation:
-   ```bash
-   make docs-build
-   ```
+`make format` applies Black.
 
----
+## Edit the documentation
 
-## Pull Request Checklist
+Pages live in `docs/` as Markdown. `scripts/build_docs.py` turns them into the HTML published on the website.
 
-- [ ] Commits adhere to Conventional Commits specification.
-- [ ] Code follows project formatting (Black 88 character line limit).
-- [ ] Type hints are provided and verified with Mypy (`mypy src/ tests/`).
-- [ ] `make lint` and `make test` exit cleanly with zero errors.
-- [ ] Any new feature is documented in `docs/` and referenced in `README.md`.
+```bash
+make docs-build
+make docs-serve
+```
+
+The build fails on a broken link, a missing heading anchor, or a page that is not in the navigation. To add a page, create the file and list it in `NAV` in `scripts/build_docs.py`.
+
+## Commit messages
+
+Use [Conventional Commits](https://www.conventionalcommits.org/): `feat`, `fix`, `docs`, `refactor`, `test` or `chore`. Release Please builds the changelog and version number from them.

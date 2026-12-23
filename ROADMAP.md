@@ -11,7 +11,7 @@ This roadmap documents completed milestones and upcoming technical priorities fo
 - [x] Cloudflare challenge bypass via `cloudscraper`.
 - [x] CLI utility with table and JSON output modes (`forex-scraper`).
 - [x] Model Context Protocol (MCP) server implementation (`forex-mcp`).
-- [x] MkDocs Material documentation hosted on GitHub Pages.
+- [x] Documentation website built from `docs/` and hosted on GitHub Pages.
 - [x] Release Please automated release management and CHANGELOG tracking.
 
 ---
