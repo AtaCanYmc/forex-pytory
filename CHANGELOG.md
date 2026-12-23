@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.5.1](https://github.com/AtaCanYmc/forex-pytory/compare/v0.5.0...v0.5.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* **ci:** dispatch release.yml via workflow_dispatch for PyPI OIDC ([9a41896](https://github.com/AtaCanYmc/forex-pytory/commit/9a4189672d27bcb1b26a293bf85338e702e035c2))
+* **scraper:** convert release times from the timezone stated by the portal ([f0387cc](https://github.com/AtaCanYmc/forex-pytory/commit/f0387ccc8f1ddc615a34004f1d944d011156508a))
+* **scraper:** convert release times from the timezone stated by the portal ([c1c3af7](https://github.com/AtaCanYmc/forex-pytory/commit/c1c3af7c6130931eb358ffffcf1ce6249346b058))
+
+
+### Documentation
+
+* rewrite README and guides, and correct inaccurate instructions ([01afe51](https://github.com/AtaCanYmc/forex-pytory/commit/01afe51db1a1e497dd799c9425a7bffb6e6b28b7))
+* rewrite the guides and publish them on a redesigned website ([33c8e1d](https://github.com/AtaCanYmc/forex-pytory/commit/33c8e1d542236493077627966bcf723f1ce6c14a))
+* **site:** redesign the website and publish docs/ as HTML ([e224b16](https://github.com/AtaCanYmc/forex-pytory/commit/e224b16269c1d43055f2f2a781e2ca3e813d9986))
+
 ## [0.5.0](https://github.com/AtaCanYmc/forex-pytory/compare/v0.4.0...v0.5.0) (2026-12-08)
 
 
