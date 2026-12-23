@@ -27,7 +27,7 @@ forex-mcp = "forex_pytory.mcp.server:main"
 
 [project.urls]
 Homepage = "https://atacanymc.com.tr/forex-pytory/"
-Documentation = "https://atacanymc.com.tr/forex-pytory/"
+Documentation = "https://atacanymc.com.tr/forex-pytory/docs/"
 Repository = "https://github.com/AtaCanYmc/forex-pytory"
 Issues = "https://github.com/AtaCanYmc/forex-pytory/issues"
 Wiki = "https://github.com/AtaCanYmc/forex-pytory/wiki"
@@ -44,7 +44,10 @@ dev = [
     "bandit>=1.7.0",
     "pip-audit>=2.7.0",
 ]
-docs = []
+docs = [
+    "Markdown>=3.7",
+    "Pygments>=2.18",
+]
 
 [tool.setuptools.packages.find]
 where = ["src"]
