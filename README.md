@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="https://raw.githubusercontent.com/AtaCanYmc/forex-pytory/v0.5.1/images/banner.png" alt="forex-pytory" width="100%"> <!-- x-release-please-version -->
+  <img src="https://raw.githubusercontent.com/AtaCanYmc/forex-pytory/v0.5.2/images/banner.png" alt="forex-pytory" width="100%"> <!-- x-release-please-version -->
 </p>
 
 # forex-pytory
@@ -13,7 +13,7 @@ Economic calendar data for Python, the terminal and AI assistants. `forex-pytory
 
 [Website](https://atacanymc.com.tr/forex-pytory/) | [Documentation](https://atacanymc.com.tr/forex-pytory/docs/) | [Changelog](https://github.com/AtaCanYmc/forex-pytory/blob/main/CHANGELOG.md) | [Roadmap](https://github.com/AtaCanYmc/forex-pytory/blob/main/ROADMAP.md)
 
-![Terminal recording: filtering events and exporting them to SQLite, on example data](https://raw.githubusercontent.com/AtaCanYmc/forex-pytory/v0.5.1/docs/images/demos/cli-demo.gif) <!-- x-release-please-version -->
+![Terminal recording: filtering events and exporting them to SQLite, on example data](https://raw.githubusercontent.com/AtaCanYmc/forex-pytory/v0.5.2/docs/images/demos/cli-demo.gif) <!-- x-release-please-version -->
 
 ## What it does
 
@@ -97,7 +97,7 @@ With [uv](https://docs.astral.sh/uv/) installed, add this to `claude_desktop_con
 
 ## How it works
 
-![Architecture: portals to HTTP engine, parser and validation, then the CLI, Python library and MCP server](https://raw.githubusercontent.com/AtaCanYmc/forex-pytory/v0.5.1/docs/images/architecture.svg) <!-- x-release-please-version -->
+![Architecture: portals to HTTP engine, parser and validation, then the CLI, Python library and MCP server](https://raw.githubusercontent.com/AtaCanYmc/forex-pytory/v0.5.2/docs/images/architecture.svg) <!-- x-release-please-version -->
 
 ## Before you rely on it
 

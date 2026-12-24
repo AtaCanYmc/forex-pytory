@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.5.2](https://github.com/AtaCanYmc/forex-pytory/compare/v0.5.1...v0.5.2) (2026-12-24)
+
+
+### Bug Fixes
+
+* **brew:** correct the formula checksum for 0.5.1 ([ac78342](https://github.com/AtaCanYmc/forex-pytory/commit/ac783424c5bf15b66bb627c42fcd3b34bff1c13c))
+* **brew:** correct the formula checksum for 0.5.1 ([96ca869](https://github.com/AtaCanYmc/forex-pytory/commit/96ca8699cc05faabf0fadaa416a9b80d3015d2ea))
+
 ## [0.5.1](https://github.com/AtaCanYmc/forex-pytory/compare/v0.5.0...v0.5.1) (2026-12-23)
 
 
